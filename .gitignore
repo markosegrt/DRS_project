@@ -61,3 +61,5 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+# Node lock files
+package-lock.json
