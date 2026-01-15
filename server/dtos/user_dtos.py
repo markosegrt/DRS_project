@@ -1,4 +1,15 @@
+# server/dtos/user_dtos.py
 from dataclasses import dataclass
+
+from dtos.validators import (
+    require_dict,
+    require_str,
+    parse_date_iso,
+    validate_enum,
+    raise_if_errors,
+    ALLOWED_GENDERS,
+    ALLOWED_ROLES,
+)
 
 
 @dataclass
@@ -13,11 +24,31 @@ class UpdateProfileDTO:
 
     @staticmethod
     def from_json(data: dict) -> "UpdateProfileDTO":
-        required = ["first_name","last_name","birth_date","gender","country","street","street_number"]
-        for k in required:
-            if k not in data or data[k] in (None, ""):
-                raise ValueError(f"Missing field: {k}")
-        return UpdateProfileDTO(**{k: data[k] for k in required})
+        data = require_dict(data)
+        errors = {}
+
+        first_name = require_str("first_name", data.get("first_name"), errors, min_len=2, max_len=80)
+        last_name = require_str("last_name", data.get("last_name"), errors, min_len=2, max_len=80)
+        birth_date = require_str("birth_date", data.get("birth_date"), errors, min_len=10, max_len=10)
+        gender = require_str("gender", data.get("gender"), errors, min_len=1, max_len=20)
+        country = require_str("country", data.get("country"), errors, min_len=2, max_len=80)
+        street = require_str("street", data.get("street"), errors, min_len=2, max_len=120)
+        street_number = require_str("street_number", data.get("street_number"), errors, min_len=1, max_len=20)
+
+        parse_date_iso("birth_date", birth_date, errors)
+        validate_enum("gender", gender, ALLOWED_GENDERS, errors)
+
+        raise_if_errors(errors)
+
+        return UpdateProfileDTO(
+            first_name=first_name,
+            last_name=last_name,
+            birth_date=birth_date,
+            gender=gender,
+            country=country,
+            street=street,
+            street_number=street_number,
+        )
 
 
 @dataclass
@@ -26,6 +57,12 @@ class ChangeRoleDTO:
 
     @staticmethod
     def from_json(data: dict) -> "ChangeRoleDTO":
-        if "role" not in data or data["role"] in (None, ""):
-            raise ValueError("Missing field: role")
-        return ChangeRoleDTO(role=str(data["role"]))
+        data = require_dict(data)
+        errors = {}
+
+        role = require_str("role", data.get("role"), errors, min_len=1, max_len=20)
+        validate_enum("role", role, ALLOWED_ROLES, errors)
+
+        raise_if_errors(errors)
+
+        return ChangeRoleDTO(role=role)

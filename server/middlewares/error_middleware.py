@@ -1,7 +1,12 @@
 from flask import jsonify
+from dtos.validators import ValidationError
 
 
 def register_error_handlers(app):
+    @app.errorhandler(ValidationError)
+    def handle_validation_error(e: ValidationError):
+        return jsonify({"error": e.message, "fields": e.fields or {}}), 400
+
     @app.errorhandler(ValueError)
     def handle_value_error(e):
         return jsonify({"error": str(e)}), 400

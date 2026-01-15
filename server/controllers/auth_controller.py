@@ -1,18 +1,19 @@
 from flask import request, jsonify, g
 from dtos.auth_dtos import RegisterDTO, LoginDTO
 
-
 class AuthController:
     def __init__(self, auth_service):
         self.auth_service = auth_service
 
     def register(self):
-        dto = RegisterDTO.from_json(request.get_json(force=True))
+        data = request.get_json(silent=True)
+        dto = RegisterDTO.from_json(data)
         res = self.auth_service.register(dto)
         return jsonify(res), 201
 
     def login(self):
-        dto = LoginDTO.from_json(request.get_json(force=True))
+        data = request.get_json(silent=True)
+        dto = LoginDTO.from_json(data)
         res = self.auth_service.login(dto)
         return jsonify(res), 200
 
