@@ -1,30 +1,59 @@
-import { useEffect, useState } from "react";
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import MePage from "./pages/MePage";
+import AdminUsersPage from "./pages/AdminUsersPage";
+
+import ProtectedRoute from "./auth/ProtectedRoute";
+import AdminRoute from "./auth/AdminRoute";
+import { useAuth } from "./auth/AuthContext";
+import Layout from "./components/Layout";
 
 export default function App() {
-  const [server, setServer] = useState(null);
-  const [quiz, setQuiz] = useState(null);
+  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    fetch("http://127.0.0.1:5000/health")
-      .then((r) => r.json())
-      .then(setServer)
-      .catch((e) => setServer({ error: String(e) }));
-
-    fetch("http://127.0.0.1:5001/health")
-      .then((r) => r.json())
-      .then(setQuiz)
-      .catch((e) => setQuiz({ error: String(e) }));
-  }, []);
+  if (loading) {
+    return <div style={{ padding: 20 }}>Loading...</div>;
+  }
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>Quiz platform – smoke test</h2>
+    <Layout>
+      <Routes>
+        {/* Root */}
+        <Route
+          path="/"
+          element={<Navigate to={user ? "/me" : "/login"} replace />}
+        />
 
-      <h3>Server (5000)</h3>
-      <pre>{JSON.stringify(server, null, 2)}</pre>
+        {/* Public */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
-      <h3>Quiz service (5001)</h3>
-      <pre>{JSON.stringify(quiz, null, 2)}</pre>
-    </div>
+        {/* User */}
+        <Route
+          path="/me"
+          element={
+            <ProtectedRoute>
+              <MePage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin */}
+        <Route
+          path="/admin/users"
+          element={
+            <AdminRoute>
+              <AdminUsersPage />
+            </AdminRoute>
+          }
+        />
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
   );
 }
