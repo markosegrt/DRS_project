@@ -32,7 +32,6 @@ export default function LoginPage() {
         <h2 className="cardTitle">Login</h2>
         <p className="cardSubtitle">Sign in to continue.</p>
 
-        {serverError && <div className="errorBox">{serverError}</div>}
 
         <form onSubmit={handleSubmit(onSubmit)} className="formGrid">
           <div className="field">
@@ -52,6 +51,8 @@ export default function LoginPage() {
           <button className="btnPrimary" disabled={isSubmitting}>
             {isSubmitting ? "Logging in..." : "Login"}
           </button>
+          {serverError && <div className="errorBox">{serverError}</div>}
+
         </form>
 
         <div className="hint">

@@ -85,17 +85,33 @@ export default function Layout({ children }) {
 }
 
 const styles = {
-  page: { minHeight: "100vh", background: "#f6f7fb" },
+  page: {
+  minHeight: "100vh",
+ background:
+  "radial-gradient(900px 500px at 20% 10%, rgba(147, 51, 234, 0.22), transparent 60%)," +
+  "radial-gradient(900px 500px at 80% 25%, rgba(168, 85, 247, 0.18), transparent 60%)," +
+  "linear-gradient(180deg, #f5ecff 0%, #f3e8ff 60%, #ffffff 100%)",
 
-  header: {
-    height: 76,
-    background: "white",
-    borderBottom: "1px solid #e6e8ef",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "0 18px",
-  },
+
+},
+
+
+ header: {
+  height: 76,
+  position: "sticky",
+  top: 0,
+  zIndex: 50,
+
+  background: "rgba(255,255,255,0.75)",
+  backdropFilter: "blur(12px)",
+  borderBottom: "1px solid rgba(168,85,247,0.18)",
+  boxShadow: "0 10px 30px rgba(17,24,39,0.06)",
+
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  padding: "0 18px",
+},
 
   logoWrap: {
     display: "flex",
@@ -116,8 +132,11 @@ const styles = {
     padding: "10px 12px",
     borderRadius: 14,
     fontWeight: 600,
+    border: "1px solid transparent",
+
   },
-  active: { background: "#eef2ff" },
+ active: { background: "#eef2ff", border: "1px solid #c7d2fe" },
+
 
   logoutBtn: {
     border: "1px solid #e6e8ef",
