@@ -19,9 +19,11 @@ class User(db.Model):
     street = db.Column(db.String(120), nullable=False)
     street_number = db.Column(db.String(20), nullable=False)
 
+    avatar_url = db.Column(db.String(500), nullable=True)
+
     role = db.Column(db.String(20), nullable=False, default="IGRAC")
 
     failed_logins = db.Column(db.Integer, nullable=False, default=0)
-    blocked_until = db.Column(db.DateTime, nullable=True)  # UTC
+    blocked_until = db.Column(db.DateTime, nullable=True)  
 
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

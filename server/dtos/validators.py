@@ -5,6 +5,8 @@ from datetime import date
 import re
 from typing import Any, Dict, Iterable, Optional
 
+from urllib.parse import urlparse
+
 
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
@@ -102,3 +104,23 @@ def validate_enum(field: str, value: str, allowed: Iterable[str], errors: Dict[s
 def raise_if_errors(errors: Dict[str, str], message: str = "Validation failed") -> None:
     if errors:
         raise ValidationError(message, errors)
+
+def validate_https_url(field: str, value: str, errors: dict, *, max_len: int = 500) -> None:
+    """Validira da je value prazan ili https URL."""
+    if value is None:
+        return
+    s = str(value).strip()
+    if not s:
+        return
+    if len(s) > max_len:
+        if field not in errors:
+            errors[field] = f"Must be at most {max_len} characters"
+        return
+    try:
+        u = urlparse(s)
+        if u.scheme != "https" or not u.netloc:
+            if field not in errors:
+                errors[field] = "Must be a valid https:// URL"
+    except Exception:
+        if field not in errors:
+            errors[field] = "Must be a valid https:// URL"

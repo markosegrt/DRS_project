@@ -25,10 +25,22 @@ class UserService:
         u.country = dto.country
         u.street = dto.street
         u.street_number = dto.street_number
+
+        # Avatar:
+        # - ako avatar_url NIJE poslat -> ne diraj postojeće
+        # - ako avatar_url poslat:
+        #     - string -> postavi
+        #     - None/"" -> obriši
+        if hasattr(dto, "avatar_url_provided") and dto.avatar_url_provided:
+            if u.role not in ("IGRAC", "MODERATOR"):
+                raise ValueError("Only IGRAC or MODERATOR can change profile image.")
+            u.avatar_url = dto.avatar_url
+
+
         db.session.commit()
         return self._public(u)
 
-    def admin_list_users(self) -> list[dict]:
+    def admin_list_users(self) -> list:
         return [self._public(u) for u in User.query.all()]
 
     def admin_delete_user(self, user_id: int) -> dict:
@@ -69,5 +81,6 @@ class UserService:
             "country": u.country,
             "street": u.street,
             "street_number": u.street_number,
+            "avatar_url": getattr(u, "avatar_url", None),
             "role": u.role,
         }
