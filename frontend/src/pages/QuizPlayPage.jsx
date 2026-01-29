@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { http } from "../api/http";
+import LoadBoard from "../components/LoadBoard";
 
 function fmt(sec) {
   const s = Math.max(0, Number(sec || 0));
@@ -25,6 +26,8 @@ export default function QuizPlayPage() {
 
   const [remaining, setRemaining] = useState(null);
   const [locked, setLocked] = useState(false);
+
+  const [processing, setProcessing] = useState(false);
 
   const timerRef = useRef(null);
   const pollRef = useRef(null);
@@ -90,6 +93,7 @@ export default function QuizPlayPage() {
       setAttemptId(aId);
       setStarted(true);
       setLocked(false);
+      setProcessing(false);
       setAnswers({});
       show("success", "Kviz je pokrenut.");
 
@@ -129,6 +133,7 @@ export default function QuizPlayPage() {
       stopTimer();
 
       setLocked(true);
+      setProcessing(true);
 
       const payload = {
         attemptId,
@@ -148,6 +153,7 @@ export default function QuizPlayPage() {
       startPollingForResult();
     } catch (e) {
       setLocked(false);
+      setProcessing(false);
       show("error", e?.response?.data?.error || "Submit nije uspeo.");
     }
   }
@@ -167,6 +173,8 @@ export default function QuizPlayPage() {
         if (mine) {
           clearInterval(pollRef.current);
           pollRef.current = null;
+
+          setProcessing(false);
 
           const pts = mine.points ?? mine.score ?? 0;
           show("success", `Obrada završena. Osvojili ste ${pts} bodova.`);
@@ -278,6 +286,9 @@ export default function QuizPlayPage() {
             </button>
           )}
         </div>
+
+        {/* Loadboard */}
+        {processing && <LoadBoard />}
 
         {/* Questions */}
         <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
