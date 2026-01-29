@@ -11,6 +11,14 @@ import AdminRoute from "./auth/AdminRoute";
 import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 
+import QuizzesPage from "./pages/QuizzesPage";
+import QuizPlayPage from "./pages/QuizPlayPage";
+
+import CreateQuizPage from "./pages/CreateQuizPage";
+import AdminPendingQuizzesPage from "./pages/AdminPendingQuizzesPage";
+
+
+
 export default function App() {
   const { user, loading } = useAuth();
 
@@ -26,6 +34,24 @@ export default function App() {
           path="/"
           element={<Navigate to={user ? "/me" : "/login"} replace />}
         />
+        <Route
+  path="/moderator/quizzes/new"
+  element={
+    <ProtectedRoute>
+      <CreateQuizPage />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/admin/quizzes"
+  element={
+    <AdminRoute>
+      <AdminPendingQuizzesPage />
+    </AdminRoute>
+  }
+/>
+
 
         {/* Public */}
         <Route path="/login" element={<LoginPage />} />
@@ -40,6 +66,24 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+           path="/quizzes"
+           element={
+            <ProtectedRoute>
+             <QuizzesPage />
+          </ProtectedRoute>
+         }
+        />
+
+        <Route
+          path="/quizzes/:id"
+          element={
+          <ProtectedRoute>
+             <QuizPlayPage />
+          </ProtectedRoute>
+          }
+        />
+
 
         {/* Admin */}
         <Route

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { http } from "../api/http";
+import { Link } from "react-router-dom";
 
 const DEFAULT_AVATAR = `data:image/svg+xml;utf8,${encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
@@ -121,7 +122,23 @@ export default function MePage() {
             <p className="cardSubtitle" style={{ marginBottom: 0 }}>
               Email: <b>{user.email}</b> · Role: <b>{user.role}</b>
             </p>
+            <div style={{ marginTop: 10, display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <Link to="/quizzes">➡️ Quizzes</Link>
+
+            {user.role === "ADMIN" && (
+             <Link to="/admin/users">➡️ Admin: Users</Link>
+             )}
+
+               {user.role === "MODERATOR" && (
+             <Link to="/moderator/quizzes/new">➡️ Create quiz</Link>
+              )}
+
+              {user.role === "ADMIN" && (
+               <Link to="/admin/quizzes">➡️ Pending quizzes</Link>
+               )}
           </div>
+
+    </div>
 
           {canAvatar && (
             <div className="avatarWrap" title="Profile image">

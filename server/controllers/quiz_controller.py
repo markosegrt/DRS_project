@@ -16,3 +16,25 @@ class QuizController:
     def reject_quiz(self, quiz_id: str):
         dto = RejectQuizDTO.from_json(request.get_json(force=True))
         return jsonify(self.quiz_service.reject_quiz(g.token, g.role, quiz_id, dto.reason)), 200
+
+    def __init__(self, quiz_service):
+        self.quiz_service = quiz_service
+
+    def list_approved(self):
+        return jsonify(self.quiz_service.list_approved(g.token)), 200
+
+    def get_quiz(self, quiz_id: str):
+        return jsonify(self.quiz_service.get_quiz(g.token, quiz_id)), 200
+
+    def pending(self):
+        return jsonify(self.quiz_service.pending_quizzes(g.token, g.role)), 200
+
+    def start(self, quiz_id: str):
+        return jsonify(self.quiz_service.start_quiz(g.token, quiz_id)), 200
+
+    def submit(self, quiz_id: str):
+        payload = request.get_json(force=True) or {}
+        return jsonify(self.quiz_service.submit_quiz(g.token, quiz_id, payload)), 200
+
+    def leaderboard(self, quiz_id: str):
+        return jsonify(self.quiz_service.leaderboard(g.token, quiz_id)), 200

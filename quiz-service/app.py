@@ -11,11 +11,16 @@ from middlewares.error_handler import register_error_handlers
 
 def create_app():
     load_dotenv()
-
     app = Flask(__name__)
     CORS(app)
 
     register_error_handlers(app)
+
+    @app.errorhandler(Exception)
+    def handle_any_error(e):
+        print("=== QUIZ SERVICE ERROR ===")
+        traceback.print_exc()
+        return {"error": "Internal server error", "details": str(e)}, 500
 
     @app.get("/health")
     def health():
@@ -25,8 +30,8 @@ def create_app():
     app.register_blueprint(admin_bp)
     app.register_blueprint(play_bp)
 
-
     return app
+
 
 
 if __name__ == "__main__":

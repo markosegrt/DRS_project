@@ -3,7 +3,73 @@ from flask import Blueprint
 
 def build_quiz_routes(quiz_controller, require_auth, require_role):
     bp = Blueprint("quizzes", __name__)
-    bp.post("")(require_auth(require_role("MODERATOR", "ADMIN")(quiz_controller.create_quiz)))
-    bp.post("/<quiz_id>/approve")(require_auth(require_role("ADMIN")(quiz_controller.approve_quiz)))
-    bp.post("/<quiz_id>/reject")(require_auth(require_role("ADMIN")(quiz_controller.reject_quiz)))
+
+    # CREATE (moderator/admin)
+    bp.add_url_rule(
+        "",
+        endpoint="create_quiz",
+        view_func=require_auth(require_role("MODERATOR", "ADMIN")(quiz_controller.create_quiz)),
+        methods=["POST"],
+    )
+
+    # LIST approved (ulogovan)
+    bp.add_url_rule(
+        "",
+        endpoint="list_approved",
+        view_func=require_auth(quiz_controller.list_approved),
+        methods=["GET"],
+    )
+
+    # GET quiz by id (ulogovan)
+    bp.add_url_rule(
+        "/<quiz_id>",
+        endpoint="get_quiz",
+        view_func=require_auth(quiz_controller.get_quiz),
+        methods=["GET"],
+    )
+
+    # PLAY
+    bp.add_url_rule(
+        "/<quiz_id>/start",
+        endpoint="start_quiz",
+        view_func=require_auth(quiz_controller.start),
+        methods=["POST"],
+    )
+
+    bp.add_url_rule(
+        "/<quiz_id>/submit",
+        endpoint="submit_quiz",
+        view_func=require_auth(quiz_controller.submit),
+        methods=["POST"],
+    )
+
+    bp.add_url_rule(
+        "/<quiz_id>/leaderboard",
+        endpoint="leaderboard",
+        view_func=require_auth(quiz_controller.leaderboard),
+        methods=["GET"],
+    )
+
+    # ADMIN: pending + approve/reject
+    bp.add_url_rule(
+        "/pending",
+        endpoint="pending_quizzes",
+        view_func=require_auth(require_role("ADMIN")(quiz_controller.pending)),
+        methods=["GET"],
+    )
+
+    bp.add_url_rule(
+        "/<quiz_id>/approve",
+        endpoint="approve_quiz",
+        view_func=require_auth(require_role("ADMIN")(quiz_controller.approve_quiz)),
+        methods=["POST"],
+    )
+
+    bp.add_url_rule(
+        "/<quiz_id>/reject",
+        endpoint="reject_quiz",
+        view_func=require_auth(require_role("ADMIN")(quiz_controller.reject_quiz)),
+        methods=["POST"],
+    )
+
     return bp

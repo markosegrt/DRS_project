@@ -56,3 +56,60 @@ class QuizService:
 
         self.socketio.emit("quiz_rejected", rejected, namespace="/ws")
         return rejected
+
+    def list_approved(self, jwt_token: str) -> dict:
+        r = requests.get(
+            f"{self.base_url}/quizzes",
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def get_quiz(self, jwt_token: str, quiz_id: str) -> dict:
+        r = requests.get(
+            f"{self.base_url}/quizzes/{quiz_id}",
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def pending_quizzes(self, jwt_token: str, role: str) -> dict:
+        if role != "ADMIN":
+            raise PermissionError("Only admin can view pending quizzes.")
+        r = requests.get(
+            f"{self.base_url}/admin/quizzes/pending",
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def start_quiz(self, jwt_token: str, quiz_id: str) -> dict:
+        r = requests.post(
+            f"{self.base_url}/play/quizzes/{quiz_id}/start",
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def submit_quiz(self, jwt_token: str, quiz_id: str, payload: dict) -> dict:
+        r = requests.post(
+            f"{self.base_url}/play/quizzes/{quiz_id}/submit",
+            json=payload,
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=20,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def leaderboard(self, jwt_token: str, quiz_id: str) -> dict:
+        r = requests.get(
+            f"{self.base_url}/play/quizzes/{quiz_id}/leaderboard",
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
