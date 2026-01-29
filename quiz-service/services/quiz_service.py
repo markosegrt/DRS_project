@@ -1,47 +1,101 @@
-from services.db_service import get_db
-from utils.id_utils import new_id
-from utils.time_utils import utcnow
+import json
+from datetime import datetime
+from models.db import db
+from models.quiz_model import Quiz
+from models.question_model import Question
 from middlewares.error_handler import AppError
 
-def create_quiz(author_id: int, data: dict) -> dict:
-    db = get_db()
 
-    quiz_id = new_id()
-    doc = {
-        "_id": quiz_id,
-        "title": data["title"],
-        "duration": data["duration"],
-        "questions": data["questions"],  # sadrži correctIndexes, points, options...
-        "authorId": author_id,
-        "status": "PENDING",
-        "rejectReason": None,
-        "createdAt": utcnow(),
-    }
-    db.quizzes.insert_one(doc)
-    return doc
-
-def list_approved_quizzes() -> list[dict]:
-    db = get_db()
-    items = list(db.quizzes.find({"status": "APPROVED"}, {"questions": 0}))
-    return items
-
-def get_quiz_safe_for_play(quiz_id: str) -> dict:
-    db = get_db()
-    quiz = db.quizzes.find_one({"_id": quiz_id, "status": "APPROVED"})
-    if not quiz:
-        raise AppError("Quiz not found", 404)
-
-    safe_questions = []
-    for q in quiz["questions"]:
-        safe_questions.append({
-            "text": q["text"],
-            "options": q["options"],
-            "points": q["points"],
-        })
-
+def quiz_to_dict(q: Quiz):
     return {
-        "_id": quiz["_id"],
-        "title": quiz["title"],
-        "duration": quiz["duration"],
-        "questions": safe_questions
+        "id": q.id,
+        "title": q.title,
+        "duration": q.duration,
+        "authorId": q.author_id,
+        "status": q.status,
+        "rejectReason": q.reject_reason,
+        "createdAt": q.created_at.isoformat() if q.created_at else None,
+        "questions": [
+            {
+                "text": qq.text,
+                "options": json.loads(qq.options_json),
+                "points": qq.points,
+                "correctIndexes": json.loads(qq.correct_indexes_json),
+            }
+            for qq in q.questions
+        ],
     }
+
+
+def create_quiz(author_id: int, payload: dict):
+    q = Quiz(
+        title=payload["title"],
+        duration=int(payload["duration"]),
+        author_id=int(author_id),
+        status="PENDING",
+        created_at=datetime.utcnow(),
+    )
+    db.session.add(q)
+    db.session.flush()  # ✅ ovde dobijes q.id (uuid)
+
+    for it in payload["questions"]:
+        qq = Question(
+            quiz_id=q.id,  # ✅ sad postoji
+            text=it["text"],
+            options_json=json.dumps(it["options"]),
+            correct_indexes_json=json.dumps(it["correctIndexes"]),
+            points=int(it["points"]),
+        )
+        db.session.add(qq)
+
+    db.session.commit()
+    db.session.refresh(q)
+    return quiz_to_dict(q)
+
+
+
+def list_approved_quizzes():
+    qs = Quiz.query.filter_by(status="APPROVED").order_by(Quiz.created_at.desc()).all()
+    return [quiz_to_dict(x) for x in qs]
+
+
+def get_quiz_safe_for_play(quiz_id: str):
+    q = Quiz.query.filter_by(id=quiz_id, status="APPROVED").first()
+    if not q:
+        raise AppError("Quiz not found or not approved.", 404)
+
+    # za igranje NE vraćamo correctIndexes
+    return {
+        "id": q.id,
+        "title": q.title,
+        "duration": q.duration,
+        "questions": [
+            {"text": qq.text, "options": json.loads(qq.options_json), "points": qq.points}
+            for qq in q.questions
+        ],
+    }
+
+
+def list_pending_quizzes():
+    qs = Quiz.query.filter_by(status="PENDING").order_by(Quiz.created_at.desc()).all()
+    return [quiz_to_dict(x) for x in qs]
+
+
+def approve_quiz(quiz_id: str):
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    if not q:
+        raise AppError("Quiz not found.", 404)
+    q.status = "APPROVED"
+    q.reject_reason = None
+    db.session.commit()
+    return quiz_to_dict(q)
+
+
+def reject_quiz(quiz_id: str, reason: str):
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    if not q:
+        raise AppError("Quiz not found.", 404)
+    q.status = "REJECTED"
+    q.reject_reason = reason
+    db.session.commit()
+    return quiz_to_dict(q)

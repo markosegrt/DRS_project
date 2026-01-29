@@ -1,20 +1,25 @@
-from services.db_service import get_db
+from models.db import db
+from models.quiz_model import Quiz
 from middlewares.error_handler import AppError
 
 def list_pending() -> list[dict]:
-    db = get_db()
-    return list(db.quizzes.find({"status": "PENDING"}))
+    items = Quiz.query.filter_by(status="PENDING").all()
+    return [{"_id": q.id, "title": q.title, "duration": q.duration, "authorId": q.author_id, "status": q.status} for q in items]
 
 def approve_quiz(quiz_id: str) -> dict:
-    db = get_db()
-    res = db.quizzes.update_one({"_id": quiz_id}, {"$set": {"status": "APPROVED", "rejectReason": None}})
-    if res.matched_count == 0:
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    if not q:
         raise AppError("Quiz not found", 404)
-    return db.quizzes.find_one({"_id": quiz_id})
+    q.status = "APPROVED"
+    q.reject_reason = None
+    db.session.commit()
+    return {"_id": q.id, "status": q.status}
 
 def reject_quiz(quiz_id: str, reason: str) -> dict:
-    db = get_db()
-    res = db.quizzes.update_one({"_id": quiz_id}, {"$set": {"status": "REJECTED", "rejectReason": reason}})
-    if res.matched_count == 0:
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    if not q:
         raise AppError("Quiz not found", 404)
-    return db.quizzes.find_one({"_id": quiz_id})
+    q.status = "REJECTED"
+    q.reject_reason = reason
+    db.session.commit()
+    return {"_id": q.id, "status": q.status, "rejectReason": q.reject_reason}

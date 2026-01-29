@@ -9,10 +9,25 @@ from routes.admin_routes import admin_bp
 from routes.play_routes import play_bp
 from middlewares.error_handler import register_error_handlers
 
+from models.db import db
+from models.quiz_model import Quiz
+from models.question_model import Question
+from models.attempt_model import Attempt
+
+
 def create_app():
     load_dotenv()
     app = Flask(__name__)
     CORS(app)
+
+     # >>> ORM CONFIG (NOVO)
+    app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("QUIZ_DB_URL")
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+    db.init_app(app)
+    with app.app_context():
+        db.create_all()
+    # <<< ORM CONFIG
 
     register_error_handlers(app)
 

@@ -1,7 +1,13 @@
 from flask import request, g
-from middlewares.error_handler import AppError
-from utils.validators import validate_quiz_payload
-from services.quiz_service import create_quiz, list_approved_quizzes, get_quiz_safe_for_play
+from utils.validators import validate_quiz_payload, validate_reject_payload
+from services.quiz_service import (
+    create_quiz,
+    list_approved_quizzes,
+    get_quiz_safe_for_play,
+    list_pending_quizzes,
+    approve_quiz,
+    reject_quiz,
+)
 
 def create():
     data = request.json or {}
@@ -14,5 +20,16 @@ def list_approved():
     return {"items": items}
 
 def get_for_play(quiz_id: str):
-    quiz = get_quiz_safe_for_play(quiz_id)
-    return quiz
+    return get_quiz_safe_for_play(quiz_id)
+
+# ADMIN
+def pending():
+    return {"items": list_pending_quizzes()}
+
+def approve(quiz_id: str):
+    return approve_quiz(quiz_id)
+
+def reject(quiz_id: str):
+    data = request.json or {}
+    validate_reject_payload(data)
+    return reject_quiz(quiz_id, data["reason"])

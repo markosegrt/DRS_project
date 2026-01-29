@@ -1,41 +1,102 @@
-from services.db_service import get_db
-from utils.id_utils import new_id
-from utils.time_utils import utcnow
+import json
+import time
+from datetime import datetime
+from models.db import db
+from models.quiz_model import Quiz
+from models.question_model import Question
+from models.attempt_model import Attempt
 from middlewares.error_handler import AppError
-from services.processing_service import start_processing
 
-def start_attempt(quiz_id: str, user_id: int) -> dict:
-    db = get_db()
-    quiz = db.quizzes.find_one({"_id": quiz_id, "status": "APPROVED"})
-    if not quiz:
-        raise AppError("Quiz not found", 404)
+GRADING_SLEEP = 5  # možeš čitati i iz .env ako želiš
 
-    attempt_id = new_id()
-    db.attempts.insert_one({
-        "_id": attempt_id,
-        "quizId": quiz_id,
-        "userId": user_id,
-        "startedAt": utcnow(),
-        "submittedAt": None,
-        "elapsedSeconds": None,
-        "score": None,
-        "status": "STARTED",
-        "answers": None
-    })
 
-    return {"attemptId": attempt_id}
+def start_attempt(user_id: int, quiz_id: str):
+    q = Quiz.query.filter_by(id=quiz_id, status="APPROVED").first()
+    if not q:
+        raise AppError("Quiz not found or not approved.", 404)
 
-def submit_attempt(quiz_id: str, attempt_id: str, user_id: int, answers: list, bearer: str) -> dict:
-    db = get_db()
-    attempt = db.attempts.find_one({"_id": attempt_id, "quizId": quiz_id, "userId": user_id})
-    if not attempt:
-        raise AppError("Attempt not found", 404)
+    a = Attempt(
+        quiz_id=quiz_id,
+        user_id=int(user_id),
+        status="STARTED",
+        started_at=datetime.utcnow(),
+    )
+    db.session.add(a)
+    db.session.commit()
 
-    db.attempts.update_one({"_id": attempt_id}, {"$set": {
-        "submittedAt": utcnow(),
-        "status": "PROCESSING",
-        "answers": answers
-    }})
+    return {"attemptId": a.id}
 
-    start_processing(quiz_id, attempt_id, bearer)
-    return {"status": "PROCESSING", "attemptId": attempt_id}
+
+def grade_attempt(attempt: Attempt, answers: list):
+    # answers: [{questionIndex, chosen:[idx]}]
+    questions = Question.query.filter_by(quiz_id=attempt.quiz_id).all()
+
+    score = 0
+    for a in answers:
+        qi = int(a["questionIndex"])
+        chosen = a.get("chosen", [])
+        if qi < 0 or qi >= len(questions):
+            continue
+
+        q = questions[qi]
+        correct = json.loads(q.correct_indexes_json)
+
+        # jednostavno: tačno ako je skup isti
+        if sorted([int(x) for x in chosen]) == sorted([int(x) for x in correct]):
+            score += int(q.points)
+
+    return score
+
+
+def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list):
+    a = Attempt.query.filter_by(id=attempt_id, quiz_id=quiz_id, user_id=int(user_id)).first()
+    if not a:
+        raise AppError("Attempt not found.", 404)
+
+    if a.status in ["PROCESSING", "DONE"]:
+        raise AppError("Attempt already submitted.", 400)
+
+    a.status = "PROCESSING"
+    a.submitted_at = datetime.utcnow()
+    a.answers_json = json.dumps(answers)
+    db.session.commit()
+
+    # simulacija asinhrone obrade (po PDF-u) – ovde je “blokirajuće”
+    time.sleep(GRADING_SLEEP)
+
+    # scoring
+    score = grade_attempt(a, answers)
+
+    # elapsed
+    if a.started_at and a.submitted_at:
+        elapsed = int((a.submitted_at - a.started_at).total_seconds())
+    else:
+        elapsed = None
+
+    a.score = score
+    a.elapsed_seconds = elapsed
+    a.status = "DONE"
+    db.session.commit()
+
+    return {"attemptId": a.id, "status": "DONE", "score": score, "elapsedSeconds": elapsed}
+
+
+def leaderboard(quiz_id: str):
+    rows = (
+        Attempt.query
+        .filter_by(quiz_id=quiz_id, status="DONE")
+        .order_by(Attempt.score.desc(), Attempt.elapsed_seconds.asc())
+        .limit(50)
+        .all()
+    )
+
+    items = []
+    for r in rows:
+        items.append({
+            "attemptId": r.id,
+            "userId": r.user_id,
+            "points": r.score or 0,
+            "timeSpent": r.elapsed_seconds,
+        })
+
+    return {"items": items}
