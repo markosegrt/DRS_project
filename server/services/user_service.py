@@ -62,12 +62,19 @@ class UserService:
         u.role = dto.role
         db.session.commit()
 
-        if old != u.role:
+        # Spec: after promotion to MODERATOR, user receives an email.
+        if old != u.role and u.role == "MODERATOR":
             self.mailer.send(
                 to=u.email,
-                subject="Role changed",
-                body=f"Your role has been changed from {old} to {u.role}.",
+                subject="Uloga promijenjena: MODERATOR",
+                body=(
+                    f"Pozdrav {u.first_name},\n\n"
+                    "Administrator vam je promijenio ulogu na: MODERATOR.\n"
+                    "Sada možete kreirati i uređivati kvizove.\n\n"
+                    "Hvala što koristite platformu."
+                ),
             )
+
         return self._public(u)
 
     def _public(self, u: User) -> dict:
@@ -84,3 +91,27 @@ class UserService:
             "avatar_url": getattr(u, "avatar_url", None),
             "role": u.role,
         }
+
+    def handle_quiz_result(self, user_id: int, payload: dict) -> dict:
+        """Receives quiz grading result from quiz-service and emails the player (spec)."""
+        u = User.query.get(user_id)
+        if not u:
+            raise ValueError("User not found.")
+
+        quiz_title = payload.get("quizTitle") or "Kviz"
+        score = payload.get("score")
+        elapsed = payload.get("elapsedSeconds")
+
+        subject = f"Rezultat kviza: {quiz_title}"
+        body_lines = [
+            f"Pozdrav {u.first_name},",
+            "",
+            f"Vaš rezultat za kviz '{quiz_title}' je obrađen.",
+            f"Osvojeni bodovi: {score}",
+            f"Utrošeno vrijeme (s): {elapsed}",
+            "",
+            "Hvala što igrate!",
+        ]
+        self.mailer.send(to=u.email, subject=subject, body="\n".join(body_lines))
+        return {"message": "Result email sent."}
+

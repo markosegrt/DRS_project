@@ -62,6 +62,17 @@ export default function Layout({ children }) {
                 </Link>
               )}
 
+              {/* ADMIN: Users */}
+              {user.role === "ADMIN" && (
+                <Link
+                  style={{ ...styles.link, ...(isActive("/admin/users") ? styles.active : {}) }}
+                  to="/admin/users"
+                >
+                  Users
+                </Link>
+              )}
+
+
               {/* MODERATOR: Create quiz */}
               {user.role === "MODERATOR" && (
                 <Link

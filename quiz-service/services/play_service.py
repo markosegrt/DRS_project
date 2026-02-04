@@ -78,6 +78,20 @@ def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list):
     a.status = "DONE"
     db.session.commit()
 
+        # Pošalji serveru rezultat da server pošalje mail igraču (spec)
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    notify_server_result(
+        bearer=bearer,
+        payload={
+            "userId": int(user_id),
+            "quizId": quiz_id,
+            "quizTitle": (q.title if q else "Kviz"),
+            "score": score,
+            "elapsedSeconds": elapsed,
+        }
+    )
+
+
     return {"attemptId": a.id, "status": "DONE", "score": score, "elapsedSeconds": elapsed}
 
 

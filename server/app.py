@@ -19,6 +19,7 @@ from controllers.auth_controller import AuthController
 from controllers.user_controller import UserController
 from controllers.admin_controller import AdminController
 from controllers.quiz_controller import QuizController
+from controllers.internal_controller import InternalController
 
 from middlewares.error_middleware import register_error_handlers
 from middlewares.auth_middleware import require_auth, require_role
@@ -27,6 +28,7 @@ from routes.auth_routes import build_auth_routes
 from routes.user_routes import build_user_routes
 from routes.admin_routes import build_admin_routes
 from routes.quiz_routes import build_quiz_routes
+from routes.internal_routes import build_internal_routes
 
 
 def create_app():
@@ -50,7 +52,17 @@ def create_app():
         audience=Config.JWT_AUDIENCE,
         access_minutes=Config.JWT_ACCESS_MINUTES,
     )
-    mailer = Mailer(mode=Config.MAIL_MODE, mail_from=Config.MAIL_FROM)
+    mailer = Mailer(
+        mode=Config.MAIL_MODE,
+        mail_from=Config.MAIL_FROM,
+        smtp_host=Config.SMTP_HOST,
+        smtp_port=Config.SMTP_PORT,
+        smtp_user=Config.SMTP_USER,
+        smtp_pass=Config.SMTP_PASS,
+        smtp_tls=Config.SMTP_TLS,
+        smtp_ssl=Config.SMTP_SSL,
+    )
+
 
     auth_service = AuthService(hasher, jwtp, Config.MAX_FAILED_LOGINS, Config.LOCKOUT_SECONDS)
     user_service = UserService(mailer)
@@ -60,6 +72,7 @@ def create_app():
     user_controller = UserController(user_service)
     admin_controller = AdminController(user_service)
     quiz_controller = QuizController(quiz_service)
+    internal_controller = InternalController(user_service)
 
     req_auth = require_auth(jwtp)
 
@@ -67,6 +80,8 @@ def create_app():
     app.register_blueprint(build_user_routes(user_controller, req_auth), url_prefix="/users")
     app.register_blueprint(build_admin_routes(admin_controller, req_auth, require_role), url_prefix="/admin")
     app.register_blueprint(build_quiz_routes(quiz_controller, req_auth, require_role), url_prefix="/quizzes")
+    app.register_blueprint(build_internal_routes(internal_controller, req_auth), url_prefix="/internal")
+
 
     register_error_handlers(app)
 
