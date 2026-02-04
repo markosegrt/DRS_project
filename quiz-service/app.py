@@ -53,8 +53,3 @@ if __name__ == "__main__":
     app = create_app()
     port = int(os.getenv("QUIZ_SERVICE_PORT", "5001"))
     app.run(host="0.0.0.0", port=port, debug=True)
-@app.errorhandler(Exception)
-def handle_any_error(e):
-    print("=== QUIZ SERVICE ERROR ===")
-    traceback.print_exc()
-    return {"error": "Internal server error", "details": str(e)}, 500

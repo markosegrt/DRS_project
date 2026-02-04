@@ -1,21 +1,20 @@
 from flask import request, g
-from utils.validators import validate_submit_payload
-from services.play_service import start_attempt, submit_attempt, leaderboard
+
+from dtos.play_dto import SubmitAttemptDTO
+from services.play_service import start_attempt, submit_attempt, leaderboard as leaderboard_service
 
 def start(quiz_id: str):
     attempt = start_attempt(user_id=g.user_id, quiz_id=quiz_id)
     return attempt  # {"attemptId": ...}
 
 def submit(quiz_id: str):
-    data = request.json or {}
-    validate_submit_payload(data)
-
+    dto = SubmitAttemptDTO.from_json(request.json or {})
     return submit_attempt(
         user_id=g.user_id,
         quiz_id=quiz_id,
-        attempt_id=data["attemptId"],
-        answers=data["answers"],
+        attempt_id=dto.attemptId,
+        answers=[{"questionIndex": a.questionIndex, "chosen": a.chosen} for a in dto.answers],
     )
 
-def leaderboard_route(quiz_id: str):
-    return leaderboard(quiz_id)
+def leaderboard(quiz_id: str):
+    return leaderboard_service(quiz_id)

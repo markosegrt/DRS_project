@@ -1,5 +1,6 @@
 from flask import request
-from utils.validators import validate_reject_payload
+
+from dtos.admin_dto import RejectQuizDTO
 from services.admin_service import list_pending, approve_quiz, reject_quiz
 
 def pending():
@@ -9,6 +10,5 @@ def approve(quiz_id: str):
     return approve_quiz(quiz_id)
 
 def reject(quiz_id: str):
-    data = request.json or {}
-    validate_reject_payload(data)
-    return reject_quiz(quiz_id, data["reason"])
+    dto = RejectQuizDTO.from_json(request.json or {})
+    return reject_quiz(quiz_id, dto.reason)

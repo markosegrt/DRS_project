@@ -9,6 +9,9 @@ flask-cors = "*"
 python-dotenv = "*"
 pyjwt = "*"
 requests = "*"
+flask-sqlalchemy = "*"
+pymysql = "*"
+
 
 [requires]
 python_version = "3.9"

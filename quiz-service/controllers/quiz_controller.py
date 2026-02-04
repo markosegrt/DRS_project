@@ -1,5 +1,7 @@
 from flask import request, g
-from utils.validators import validate_quiz_payload, validate_reject_payload
+
+from dtos.quiz_dto import CreateQuizDTO
+from dtos.admin_dto import RejectQuizDTO
 from services.quiz_service import (
     create_quiz,
     list_approved_quizzes,
@@ -10,9 +12,8 @@ from services.quiz_service import (
 )
 
 def create():
-    data = request.json or {}
-    validate_quiz_payload(data)
-    doc = create_quiz(g.user_id, data)
+    dto = CreateQuizDTO.from_json(request.json or {})
+    doc = create_quiz(g.user_id, dto.to_dict())
     return doc, 201
 
 def list_approved():
@@ -22,7 +23,7 @@ def list_approved():
 def get_for_play(quiz_id: str):
     return get_quiz_safe_for_play(quiz_id)
 
-# ADMIN
+# ADMIN (ako koristiš ove helper-e)
 def pending():
     return {"items": list_pending_quizzes()}
 
@@ -30,6 +31,5 @@ def approve(quiz_id: str):
     return approve_quiz(quiz_id)
 
 def reject(quiz_id: str):
-    data = request.json or {}
-    validate_reject_payload(data)
-    return reject_quiz(quiz_id, data["reason"])
+    dto = RejectQuizDTO.from_json(request.json or {})
+    return reject_quiz(quiz_id, dto.reason)
