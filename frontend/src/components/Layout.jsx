@@ -44,18 +44,41 @@ export default function Layout({ children }) {
         <nav style={styles.nav}>
           {user ? (
             <>
+              {/* SVI (IGRAC/ADMIN/MODERATOR) */}
+              <Link
+                style={{ ...styles.link, ...(isActive("/quizzes") ? styles.active : {}) }}
+                to="/quizzes"
+              >
+                Quizzes
+              </Link>
+
+              {/* ADMIN: Pending quizzes */}
+              {user.role === "ADMIN" && (
+                <Link
+                  style={{ ...styles.link, ...(isActive("/admin/quizzes") ? styles.active : {}) }}
+                  to="/admin/quizzes"
+                >
+                  Pending quizzes
+                </Link>
+              )}
+
+              {/* MODERATOR: Create quiz */}
+              {user.role === "MODERATOR" && (
+                <Link
+                  style={{
+                    ...styles.link,
+                    ...(isActive("/moderator/quizzes/new") ? styles.active : {}),
+                  }}
+                  to="/moderator/quizzes/new"
+                >
+                  Create quiz
+                </Link>
+              )}
+
+              {/* SVI */}
               <Link style={{ ...styles.link, ...(isActive("/me") ? styles.active : {}) }} to="/me">
                 My profile
               </Link>
-
-              {user.role === "ADMIN" && (
-                <Link
-                  style={{ ...styles.link, ...(isActive("/admin/users") ? styles.active : {}) }}
-                  to="/admin/users"
-                >
-                  Admin Users
-                </Link>
-              )}
 
               <button style={styles.logoutBtn} onClick={logout}>
                 Logout
@@ -86,44 +109,30 @@ export default function Layout({ children }) {
 
 const styles = {
   page: {
-  minHeight: "100vh",
- background:
-  "radial-gradient(900px 500px at 20% 10%, rgba(147, 51, 234, 0.22), transparent 60%)," +
-  "radial-gradient(900px 500px at 80% 25%, rgba(168, 85, 247, 0.18), transparent 60%)," +
-  "linear-gradient(180deg, #f5ecff 0%, #f3e8ff 60%, #ffffff 100%)",
+    minHeight: "100vh",
+    background:
+      "radial-gradient(900px 500px at 20% 10%, rgba(147, 51, 234, 0.22), transparent 60%)," +
+      "radial-gradient(900px 500px at 80% 25%, rgba(168, 85, 247, 0.18), transparent 60%)," +
+      "linear-gradient(180deg, #f5ecff 0%, #f3e8ff 60%, #ffffff 100%)",
+  },
 
-
-},
-
-
- header: {
-  height: 76,
-  position: "sticky",
-  top: 0,
-  zIndex: 50,
-
-  background: "rgba(255,255,255,0.75)",
-  backdropFilter: "blur(12px)",
-  borderBottom: "1px solid rgba(168,85,247,0.18)",
-  boxShadow: "0 10px 30px rgba(17,24,39,0.06)",
-
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  padding: "0 18px",
-},
-
-  logoWrap: {
+  header: {
+    height: 76,
+    position: "sticky",
+    top: 0,
+    zIndex: 50,
+    background: "rgba(255,255,255,0.75)",
+    backdropFilter: "blur(12px)",
+    borderBottom: "1px solid rgba(168,85,247,0.18)",
+    boxShadow: "0 10px 30px rgba(17,24,39,0.06)",
     display: "flex",
-    gap: 12,
     alignItems: "center",
+    justifyContent: "space-between",
+    padding: "0 18px",
   },
-  logoTitle: {
-    fontWeight: 900,
-    fontSize: 22,
-    letterSpacing: 0.2,
-    color: "#111827",
-  },
+
+  logoWrap: { display: "flex", gap: 12, alignItems: "center" },
+  logoTitle: { fontWeight: 900, fontSize: 22, letterSpacing: 0.2, color: "#111827" },
 
   nav: { display: "flex", gap: 10, alignItems: "center" },
 
@@ -133,10 +142,10 @@ const styles = {
     borderRadius: 14,
     fontWeight: 600,
     border: "1px solid transparent",
-
+    textDecoration: "none",
   },
- active: { background: "#eef2ff", border: "1px solid #c7d2fe" },
 
+  active: { background: "#eef2ff", border: "1px solid #c7d2fe" },
 
   logoutBtn: {
     border: "1px solid #e6e8ef",
@@ -148,10 +157,5 @@ const styles = {
   },
 
   main: { padding: "30px 16px" },
-
-  container: {
-    width: "100%",
-    maxWidth: 980,
-    margin: "0 auto",
-  },
+  container: { width: "100%", maxWidth: 980, margin: "0 auto" },
 };

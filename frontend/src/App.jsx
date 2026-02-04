@@ -17,6 +17,7 @@ import QuizPlayPage from "./pages/QuizPlayPage";
 import CreateQuizPage from "./pages/CreateQuizPage";
 import AdminPendingQuizzesPage from "./pages/AdminPendingQuizzesPage";
 
+import ModeratorRoute from "./auth/ModeratorRoute";
 
 
 export default function App() {
@@ -35,22 +36,23 @@ export default function App() {
           element={<Navigate to={user ? "/me" : "/login"} replace />}
         />
         <Route
-  path="/moderator/quizzes/new"
-  element={
-    <ProtectedRoute>
-      <CreateQuizPage />
-    </ProtectedRoute>
-  }
-/>
+          path="/moderator/quizzes/new"
+          element={
+            <ModeratorRoute>
+              <CreateQuizPage />
+            </ModeratorRoute>
+          }
+        />
 
-<Route
-  path="/admin/quizzes"
-  element={
-    <AdminRoute>
-      <AdminPendingQuizzesPage />
-    </AdminRoute>
-  }
-/>
+
+        <Route
+          path="/admin/quizzes"
+          element={
+            <AdminRoute>
+              <AdminPendingQuizzesPage />
+            </AdminRoute>
+          }
+        />
 
 
         {/* Public */}
@@ -67,20 +69,20 @@ export default function App() {
           }
         />
         <Route
-           path="/quizzes"
-           element={
+          path="/quizzes"
+          element={
             <ProtectedRoute>
-             <QuizzesPage />
-          </ProtectedRoute>
-         }
+              <QuizzesPage />
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path="/quizzes/:id"
           element={
-          <ProtectedRoute>
-             <QuizPlayPage />
-          </ProtectedRoute>
+            <ProtectedRoute>
+              <QuizPlayPage />
+            </ProtectedRoute>
           }
         />
 

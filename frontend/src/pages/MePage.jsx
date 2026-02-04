@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { http } from "../api/http";
-import { Link } from "react-router-dom";
 
 const DEFAULT_AVATAR = `data:image/svg+xml;utf8,${encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
@@ -36,12 +35,12 @@ export default function MePage() {
   const [saving, setSaving] = useState(false);
   const [noticeTimer, setNoticeTimer] = useState(null);
 
-
   // kontrola prikaza slike (fallback ako url pukne)
   const [imgOk, setImgOk] = useState(true);
 
   useEffect(() => {
     if (!user) return;
+
     setForm({
       first_name: user.first_name || "",
       last_name: user.last_name || "",
@@ -52,6 +51,7 @@ export default function MePage() {
       street_number: user.street_number || "",
       avatar_url: user.avatar_url || "",
     });
+
     setImgOk(true);
   }, [user]);
 
@@ -66,7 +66,6 @@ export default function MePage() {
 
     setNoticeTimer(t);
   };
-
 
   const cleanUrl = useMemo(() => (form.avatar_url || "").trim(), [form.avatar_url]);
 
@@ -107,38 +106,23 @@ export default function MePage() {
     }
   };
 
-
   if (!user) return null;
 
+  // ko smije uploadovati avatar url (po tvom pravilu)
   const canAvatar = user.role === "IGRAC" || user.role === "MODERATOR";
-
 
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card" style={{ width: "100%", maxWidth: 820 }}>
         <div className="profileHeader">
           <div>
-            <h2 className="cardTitle" style={{ marginBottom: 6 }}>My profile</h2>
+            <h2 className="cardTitle" style={{ marginBottom: 6 }}>
+              My profile
+            </h2>
             <p className="cardSubtitle" style={{ marginBottom: 0 }}>
               Email: <b>{user.email}</b> · Role: <b>{user.role}</b>
             </p>
-            <div style={{ marginTop: 10, display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link to="/quizzes">➡️ Quizzes</Link>
-
-            {user.role === "ADMIN" && (
-             <Link to="/admin/users">➡️ Admin: Users</Link>
-             )}
-
-               {user.role === "MODERATOR" && (
-             <Link to="/moderator/quizzes/new">➡️ Create quiz</Link>
-              )}
-
-              {user.role === "ADMIN" && (
-               <Link to="/admin/quizzes">➡️ Pending quizzes</Link>
-               )}
           </div>
-
-    </div>
 
           {canAvatar && (
             <div className="avatarWrap" title="Profile image">
@@ -150,26 +134,38 @@ export default function MePage() {
               />
             </div>
           )}
-
         </div>
 
         <form onSubmit={onSave} className="formGrid" style={{ marginTop: 18 }}>
           <div className="row2">
             <div className="field">
               <label>First name</label>
-              <input className="input" value={form.first_name} onChange={onChange("first_name")} />
+              <input
+                className="input"
+                value={form.first_name}
+                onChange={onChange("first_name")}
+              />
             </div>
 
             <div className="field">
               <label>Last name</label>
-              <input className="input" value={form.last_name} onChange={onChange("last_name")} />
+              <input
+                className="input"
+                value={form.last_name}
+                onChange={onChange("last_name")}
+              />
             </div>
           </div>
 
           <div className="row2">
             <div className="field">
               <label>Birth date</label>
-              <input className="input" type="date" value={form.birth_date} onChange={onChange("birth_date")} />
+              <input
+                className="input"
+                type="date"
+                value={form.birth_date}
+                onChange={onChange("birth_date")}
+              />
             </div>
 
             <div className="field">
@@ -195,7 +191,11 @@ export default function MePage() {
 
           <div className="field">
             <label>Street number</label>
-            <input className="input" value={form.street_number} onChange={onChange("street_number")} />
+            <input
+              className="input"
+              value={form.street_number}
+              onChange={onChange("street_number")}
+            />
           </div>
 
           {canAvatar && (
@@ -210,7 +210,6 @@ export default function MePage() {
             </div>
           )}
 
-
           <button className="btnPrimary" disabled={saving}>
             {saving ? "Saving..." : "Save changes"}
           </button>
@@ -220,7 +219,6 @@ export default function MePage() {
               {notice.text}
             </div>
           )}
-
         </form>
       </div>
     </div>
