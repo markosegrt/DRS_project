@@ -1,69 +1,161 @@
 import React, { useMemo, useState } from "react";
 import { http } from "../api/http";
 
+function uid() {
+  return Math.random().toString(16).slice(2) + Date.now().toString(16);
+}
+
+const emptyQuestion = () => ({
+  id: uid(),
+  text: "",
+  points: 1,
+  options: ["", ""],        // min 2 opcije
+  correct: [false, false],  // može više tačnih
+});
+
 export default function CreateQuizPage() {
   const [title, setTitle] = useState("");
   const [duration, setDuration] = useState(60);
-
-  const [qText, setQText] = useState("");
-  const [optA, setOptA] = useState("");
-  const [optB, setOptB] = useState("");
-  const [optC, setOptC] = useState("");
-  const [correct, setCorrect] = useState(1);
-  const [points, setPoints] = useState(1);
+  const [questions, setQuestions] = useState([emptyQuestion()]);
 
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState({ type: "", text: "" });
 
-  const canSubmit = useMemo(() => {
-    const t = title.trim();
-    const qt = qText.trim();
-    const a = optA.trim();
-    const b = optB.trim();
-    const c = optC.trim();
-    const d = Number(duration);
-    const p = Number(points);
-    return t && qt && a && b && c && Number.isInteger(d) && d > 0 && Number.isInteger(p) && p > 0;
-  }, [title, qText, optA, optB, optC, duration, points]);
-
   const show = (type, text) => setNotice({ type, text });
+
+  const addQuestion = () => {
+    setQuestions((p) => [...p, emptyQuestion()]);
+    setNotice({ type: "", text: "" });
+  };
+
+  const removeQuestion = (qid) => {
+    setQuestions((p) => {
+      const next = p.filter((q) => q.id !== qid);
+      return next.length ? next : [emptyQuestion()];
+    });
+    setNotice({ type: "", text: "" });
+  };
+
+  const setQ = (qid, patch) => {
+    setQuestions((p) => p.map((q) => (q.id === qid ? { ...q, ...patch } : q)));
+    setNotice({ type: "", text: "" });
+  };
+
+  const setOption = (qid, idx, value) => {
+    setQuestions((p) =>
+      p.map((q) => {
+        if (q.id !== qid) return q;
+        const options = [...q.options];
+        options[idx] = value;
+        return { ...q, options };
+      })
+    );
+    setNotice({ type: "", text: "" });
+  };
+
+  const toggleCorrect = (qid, idx) => {
+    setQuestions((p) =>
+      p.map((q) => {
+        if (q.id !== qid) return q;
+        const correct = [...q.correct];
+        correct[idx] = !correct[idx];
+        return { ...q, correct };
+      })
+    );
+    setNotice({ type: "", text: "" });
+  };
+
+  const addOption = (qid) => {
+    setQuestions((p) =>
+      p.map((q) => {
+        if (q.id !== qid) return q;
+        return { ...q, options: [...q.options, ""], correct: [...q.correct, false] };
+      })
+    );
+    setNotice({ type: "", text: "" });
+  };
+
+  const removeOption = (qid, idx) => {
+    setQuestions((p) =>
+      p.map((q) => {
+        if (q.id !== qid) return q;
+
+        // min 2 opcije
+        if (q.options.length <= 2) return q;
+
+        const options = q.options.filter((_, i) => i !== idx);
+        const correct = q.correct.filter((_, i) => i !== idx);
+
+        return { ...q, options, correct };
+      })
+    );
+    setNotice({ type: "", text: "" });
+  };
+
+  // ---------- VALIDACIJA ----------
+  const validation = useMemo(() => {
+    const errors = [];
+
+    if (!title.trim()) errors.push("Title is required.");
+    const d = Number(duration);
+    if (!Number.isFinite(d) || d <= 0) errors.push("Duration must be > 0.");
+
+    if (!questions.length) errors.push("At least one question is required.");
+
+    questions.forEach((q, qi) => {
+      if (!q.text.trim()) errors.push(`Question #${qi + 1}: text is required.`);
+
+      const pts = Number(q.points);
+      if (!Number.isFinite(pts) || pts <= 0) errors.push(`Question #${qi + 1}: points must be > 0.`);
+
+      if (!Array.isArray(q.options) || q.options.length < 2)
+        errors.push(`Question #${qi + 1}: at least 2 options are required.`);
+
+      q.options.forEach((opt, oi) => {
+        if (!String(opt || "").trim()) errors.push(`Question #${qi + 1}: option #${oi + 1} is empty.`);
+      });
+
+      if (!q.correct.some(Boolean)) errors.push(`Question #${qi + 1}: select at least 1 correct answer.`);
+    });
+
+    return errors;
+  }, [title, duration, questions]);
+
+  // ---------- PAYLOAD ----------
+  const payload = useMemo(() => {
+    return {
+      title: title.trim(),
+      duration: Number(duration),
+      questions: questions.map((q) => ({
+        text: q.text.trim(),
+        options: q.options.map((x) => String(x).trim()),
+        points: Number(q.points),
+        correctIndexes: q.correct
+          .map((isTrue, idx) => (isTrue ? idx : null))
+          .filter((x) => x !== null),
+      })),
+    };
+  }, [title, duration, questions]);
 
   async function create() {
     setNotice({ type: "", text: "" });
 
-    if (!canSubmit) {
-      show("error", "Popuni sva polja. Duration i points moraju biti pozitivni brojevi.");
+    if (validation.length) {
+      show("error", validation[0]);
       return;
     }
 
-    const payload = {
-      title: title.trim(),
-      duration: parseInt(duration, 10),
-      questions: [
-        {
-          text: qText.trim(),
-          options: [optA.trim(), optB.trim(), optC.trim()],
-          points: parseInt(points, 10),
-          correctIndexes: [parseInt(correct, 10)],
-        },
-      ],
-    };
-
     try {
       setSaving(true);
-      const res = await http.post("/quizzes", payload);
-      const id = res.data?.id || res.data?._id || "";
-      show("success", id ? `Kviz je poslat na odobravanje (ID: ${id}).` : "Kviz je poslat na odobravanje.");
 
-      // reset form
+      await http.post("/quizzes", payload);
+
+      show("success", "Kviz je poslat na odobravanje.");
+
+      // reset
       setTitle("");
       setDuration(60);
-      setQText("");
-      setOptA("");
-      setOptB("");
-      setOptC("");
-      setCorrect(1);
-      setPoints(1);
+      setQuestions([emptyQuestion()]);
     } catch (e) {
       show("error", e?.response?.data?.error || "Neuspešno kreiranje kviza.");
     } finally {
@@ -71,10 +163,17 @@ export default function CreateQuizPage() {
     }
   }
 
+  const preview = useMemo(() => {
+    const qCount = questions.length;
+    const totalPts = questions.reduce((s, q) => s + (Number(q.points) || 0), 0);
+    return { qCount, totalPts };
+  }, [questions]);
+
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card" style={{ width: "100%", maxWidth: 980 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
           <div>
             <h2 className="cardTitle" style={{ marginBottom: 6 }}>Create quiz</h2>
             <p className="cardSubtitle" style={{ margin: 0 }}>
@@ -88,17 +187,20 @@ export default function CreateQuizPage() {
               borderRadius: 14,
               background: "rgba(255,255,255,0.65)",
               border: "1px solid rgba(0,0,0,0.06)",
-              minWidth: 220,
+              minWidth: 260,
               textAlign: "right",
             }}
           >
-            <div style={{ fontSize: 12, opacity: 0.75 }}>Required fields</div>
-            <div style={{ fontWeight: 700 }}>Title · Duration · Question</div>
+            <div style={{ fontSize: 12, opacity: 0.75 }}>Preview</div>
+            <div style={{ fontWeight: 900 }}>{title || "Untitled quiz"}</div>
+            <div style={{ fontSize: 13, marginTop: 6, opacity: 0.85 }}>
+              ⏱ {Number(duration) || 0}s · ❓ {preview.qCount} · ⭐ {preview.totalPts} pts
+            </div>
           </div>
         </div>
 
+        {/* Top fields */}
         <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
-          {/* Top row */}
           <div className="row2">
             <div className="field">
               <label>Title</label>
@@ -118,91 +220,113 @@ export default function CreateQuizPage() {
                 min="1"
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
-                placeholder="60"
               />
             </div>
           </div>
 
-          {/* Question */}
-          <div className="field">
-            <label>Question</label>
-            <input
-              className="input"
-              value={qText}
-              onChange={(e) => setQText(e.target.value)}
-              placeholder="npr. Koliko je 2 + 2?"
-            />
+          {/* Questions header */}
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <div style={{ fontWeight: 900 }}>Questions</div>
+            <button type="button" className="btnGhost" onClick={addQuestion}>+ Add question</button>
           </div>
 
-          {/* Options */}
-          <div className="row2">
-            <div className="field">
-              <label>Option A</label>
-              <input className="input" value={optA} onChange={(e) => setOptA(e.target.value)} placeholder="npr. 3" />
-            </div>
+          {/* Questions list */}
+          <div style={{ display: "grid", gap: 12 }}>
+            {questions.map((q, qi) => (
+              <div
+                key={q.id}
+                style={{
+                  background: "rgba(255,255,255,0.70)",
+                  border: "1px solid rgba(0,0,0,0.08)",
+                  borderRadius: 16,
+                  padding: 14,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ fontWeight: 900 }}>Question #{qi + 1}</div>
+                  <button type="button" className="btnGhost" onClick={() => removeQuestion(q.id)}>Remove</button>
+                </div>
 
-            <div className="field">
-              <label>Option B</label>
-              <input className="input" value={optB} onChange={(e) => setOptB(e.target.value)} placeholder="npr. 4" />
-            </div>
-          </div>
+                <div className="field" style={{ marginTop: 10 }}>
+                  <label>Question text</label>
+                  <input
+                    className="input"
+                    value={q.text}
+                    onChange={(e) => setQ(q.id, { text: e.target.value })}
+                    placeholder="npr. Koliko je 2 + 2?"
+                  />
+                </div>
 
-          <div className="row2">
-            <div className="field">
-              <label>Option C</label>
-              <input className="input" value={optC} onChange={(e) => setOptC(e.target.value)} placeholder="npr. 5" />
-            </div>
+                <div className="row2" style={{ marginTop: 10 }}>
+                  <div className="field">
+                    <label>Points</label>
+                    <input
+                      className="input"
+                      type="number"
+                      min="1"
+                      value={q.points}
+                      onChange={(e) => setQ(q.id, { points: e.target.value })}
+                    />
+                  </div>
 
-            <div className="field">
-              <label>Correct answer</label>
-              <select className="select" value={correct} onChange={(e) => setCorrect(e.target.value)}>
-                <option value={0}>A</option>
-                <option value={1}>B</option>
-                <option value={2}>C</option>
-              </select>
-            </div>
-          </div>
+                  <div className="field" style={{ display: "flex", alignItems: "flex-end", justifyContent: "flex-end" }}>
+                    <button type="button" className="btnGhost" onClick={() => addOption(q.id)}>+ Add option</button>
+                  </div>
+                </div>
 
-          {/* Points */}
-          <div className="row2">
-            <div className="field">
-              <label>Points</label>
-              <input
-                className="input"
-                type="number"
-                min="1"
-                value={points}
-                onChange={(e) => setPoints(e.target.value)}
-              />
-            </div>
+                <div style={{ marginTop: 10, fontSize: 12, opacity: 0.75, fontWeight: 700 }}>
+                  Options (select one or more correct answers)
+                </div>
 
-            <div
-              style={{
-                borderRadius: 16,
-                padding: 14,
-                background: "rgba(255,255,255,0.55)",
-                border: "1px solid rgba(0,0,0,0.06)",
-              }}
-            >
-              <div style={{ fontWeight: 700, marginBottom: 6 }}>Preview</div>
-              <div style={{ opacity: 0.85 }}>
-                <div><b>{title || "Untitled quiz"}</b></div>
-                <div style={{ fontSize: 13, marginTop: 6 }}>
-                  ⏱ {duration || 0}s · ⭐ {points} pts · ✅ Correct: {["A", "B", "C"][Number(correct)]}
+                <div style={{ marginTop: 8, display: "grid", gap: 8 }}>
+                  {q.options.map((opt, oi) => (
+                    <div
+                      key={oi}
+                      style={{ display: "grid", gridTemplateColumns: "26px 1fr auto", gap: 10, alignItems: "center" }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!!q.correct[oi]}
+                        onChange={() => toggleCorrect(q.id, oi)}
+                        title="Correct answer"
+                      />
+
+                      <input
+                        className="input"
+                        value={opt}
+                        onChange={(e) => setOption(q.id, oi, e.target.value)}
+                        placeholder={`Option ${oi + 1}`}
+                      />
+
+                      <button
+                        type="button"
+                        className="btnGhost"
+                        onClick={() => removeOption(q.id, oi)}
+                        disabled={q.options.length <= 2}
+                        title={q.options.length <= 2 ? "Min 2 options" : "Remove option"}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
+            ))}
           </div>
 
-          <button className="btnPrimary" disabled={saving} onClick={create}>
-            {saving ? "Creating..." : "Create & send for approval"}
-          </button>
-
+          {/* ✅ Notice directly above submit button */}
           {notice.text && (
-            <div className={notice.type === "success" ? "successBox" : "errorBox"}>
+            <div
+              className={notice.type === "success" ? "successBox" : "errorBox"}
+              style={{ marginTop: 6, marginBottom: 12 }}
+            >
               {notice.text}
             </div>
           )}
+
+          <button className="btnPrimary" disabled={saving} onClick={create} style={{ width: "100%" }}>
+            {saving ? "Creating..." : "Create & send for approval"}
+          </button>
         </div>
       </div>
     </div>

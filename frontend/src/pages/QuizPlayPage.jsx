@@ -17,7 +17,7 @@ export default function QuizPlayPage() {
   const [quiz, setQuiz] = useState(null);
   const [questions, setQuestions] = useState([]);
 
-  // { [questionIndex]: optionIndex }
+  // { [questionIndex]: number[] }
   const [answers, setAnswers] = useState({});
 
   const [loading, setLoading] = useState(true);
@@ -26,7 +26,6 @@ export default function QuizPlayPage() {
 
   const [remaining, setRemaining] = useState(null);
   const [locked, setLocked] = useState(false);
-
   const [processing, setProcessing] = useState(false);
 
   const timerRef = useRef(null);
@@ -40,13 +39,18 @@ export default function QuizPlayPage() {
     return Number(quiz.duration ?? quiz.duration_seconds ?? 60);
   }, [quiz]);
 
+  const hasAnyChecked = useMemo(() => {
+    return Object.values(answers).some((arr) => Array.isArray(arr) && arr.length > 0);
+  }, [answers]);
+
   const canStart = useMemo(() => !started && !locked, [started, locked]);
-  const canSubmit = useMemo(() => started && !locked && !!attemptId && questions.length > 0, [
-    started,
-    locked,
-    attemptId,
-    questions.length,
-  ]);
+
+  // submit dugme je dole, ali ga i dalje disable-ujemo ako:
+  // - nije startovao, zaključano, nema attemptId, nema pitanja ili nema nijednog čekiranog
+  const canSubmit = useMemo(
+    () => started && !locked && !!attemptId && questions.length > 0 && hasAnyChecked,
+    [started, locked, attemptId, questions.length, hasAnyChecked]
+  );
 
   async function loadQuiz() {
     setLoading(true);
@@ -116,8 +120,14 @@ export default function QuizPlayPage() {
     }
   }
 
+  // MULTI-SELECT
   function choose(qIdx, optIdx) {
-    setAnswers((p) => ({ ...p, [qIdx]: optIdx }));
+    setAnswers((p) => {
+      const prev = Array.isArray(p[qIdx]) ? p[qIdx] : [];
+      const exists = prev.includes(optIdx);
+      const next = exists ? prev.filter((x) => x !== optIdx) : [...prev, optIdx];
+      return { ...p, [qIdx]: next };
+    });
   }
 
   async function submitQuiz(auto = false) {
@@ -129,7 +139,12 @@ export default function QuizPlayPage() {
         return;
       }
 
-      // STOP TIMER on submit
+      // ✅ mora biti bar jedan čekiran (ako nije auto-submit zbog isteka vremena)
+      if (!auto && !hasAnyChecked) {
+        show("error", "Moraš označiti bar jedan odgovor prije predaje.");
+        return;
+      }
+
       stopTimer();
 
       setLocked(true);
@@ -139,7 +154,7 @@ export default function QuizPlayPage() {
         attemptId,
         answers: questions.map((q, idx) => ({
           questionIndex: idx,
-          chosen: answers[idx] !== undefined ? [Number(answers[idx])] : [],
+          chosen: Array.isArray(answers[idx]) ? answers[idx].map(Number) : [],
         })),
       };
 
@@ -147,7 +162,9 @@ export default function QuizPlayPage() {
 
       show(
         "success",
-        auto ? "Vrijeme je isteklo. Odgovori su poslati na obradu..." : "Odgovori su poslati. Obrada u toku..."
+        auto
+          ? "Vrijeme je isteklo. Odgovori su poslati na obradu..."
+          : "Odgovori su poslati. Obrada u toku..."
       );
 
       startPollingForResult();
@@ -191,7 +208,7 @@ export default function QuizPlayPage() {
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card" style={{ width: "100%", maxWidth: 980 }}>
-        {/* Header (lepši, bez “pre ovog prozora” osećaja) */}
+        {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
           <div>
             <h2 className="cardTitle" style={{ marginBottom: 6 }}>{quiz.title || "Quiz"}</h2>
@@ -234,20 +251,17 @@ export default function QuizPlayPage() {
           </div>
         </div>
 
+        {/* Notice (iznad akcija) */}
         {notice.text && (
           <div style={{ marginTop: 14 }} className={notice.type === "success" ? "successBox" : "errorBox"}>
             {notice.text}
           </div>
         )}
 
-        {/* Actions */}
+        {/* Actions (gore) */}
         <div style={{ marginTop: 18, display: "flex", gap: 12, flexWrap: "wrap" }}>
           <button className="btnPrimary" disabled={!canStart} onClick={startQuiz}>
             Start
-          </button>
-
-          <button className="btnPrimary" disabled={!canSubmit} onClick={() => submitQuiz(false)}>
-            Pošalji odgovore
           </button>
 
           <button
@@ -290,57 +304,94 @@ export default function QuizPlayPage() {
         {/* Loadboard */}
         {processing && <LoadBoard />}
 
-        {/* Questions */}
-        <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
-          {questions.map((q, qIdx) => (
-            <div
-              key={qIdx}
-              style={{
-                padding: 14,
-                borderRadius: 18,
-                border: "1px solid rgba(0,0,0,0.08)",
-                background: "rgba(255,255,255,0.55)",
-              }}
-            >
-              <div style={{ fontWeight: 900, marginBottom: 10 }}>
-                {qIdx + 1}. {q.text}
-              </div>
+        {/* Questions: sakrij dok nije start */}
+        {started ? (
+          <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
+            {questions.map((q, qIdx) => (
+              <div
+                key={qIdx}
+                style={{
+                  padding: 14,
+                  borderRadius: 18,
+                  border: "1px solid rgba(0,0,0,0.08)",
+                  background: "rgba(255,255,255,0.55)",
+                }}
+              >
+                <div style={{ fontWeight: 900, marginBottom: 10 }}>
+                  {qIdx + 1}. {q.text}
+                </div>
 
-              <div style={{ display: "grid", gap: 8 }}>
-                {(q.options || []).map((opt, oIdx) => {
-                  const checked = answers[qIdx] === oIdx;
-                  return (
-                    <label
-                      key={oIdx}
-                      style={{
-                        display: "flex",
-                        gap: 10,
-                        alignItems: "center",
-                        padding: "10px 12px",
-                        borderRadius: 14,
-                        border: checked
-                          ? "1px solid rgba(124,58,237,0.35)"
-                          : "1px solid rgba(0,0,0,0.08)",
-                        background: checked ? "rgba(124,58,237,0.10)" : "rgba(255,255,255,0.65)",
-                        cursor: !started || locked ? "not-allowed" : "pointer",
-                        opacity: !started || locked ? 0.75 : 1,
-                      }}
-                    >
-                      <input
-                        type="radio"
-                        name={`q_${qIdx}`}
-                        checked={checked}
-                        onChange={() => choose(qIdx, oIdx)}
-                        disabled={!started || locked}
-                      />
-                      <span style={{ fontWeight: 700 }}>{opt}</span>
-                    </label>
-                  );
-                })}
+                <div style={{ display: "grid", gap: 8 }}>
+                  {(q.options || []).map((opt, oIdx) => {
+                    const checked = Array.isArray(answers[qIdx]) && answers[qIdx].includes(oIdx);
+                    return (
+                      <label
+                        key={oIdx}
+                        style={{
+                          display: "flex",
+                          gap: 10,
+                          alignItems: "center",
+                          padding: "10px 12px",
+                          borderRadius: 14,
+                          border: checked
+                            ? "1px solid rgba(124,58,237,0.35)"
+                            : "1px solid rgba(0,0,0,0.08)",
+                          background: checked ? "rgba(124,58,237,0.10)" : "rgba(255,255,255,0.65)",
+                          cursor: locked ? "not-allowed" : "pointer",
+                          opacity: locked ? 0.75 : 1,
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => choose(qIdx, oIdx)}
+                          disabled={locked}
+                        />
+                        <span style={{ fontWeight: 700 }}>{opt}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            style={{
+              marginTop: 18,
+              padding: 16,
+              borderRadius: 18,
+              border: "1px solid rgba(0,0,0,0.08)",
+              background: "rgba(255,255,255,0.55)",
+              textAlign: "center",
+              fontWeight: 800,
+              opacity: 0.9,
+            }}
+          >
+            Klikni <b>Start</b> da prikažem pitanja i pokrenem mjerenje vremena.
+          </div>
+        )}
+
+        {/* ✅ SUBMIT NA DNU */}
+        {started && !locked && (
+          <div style={{ marginTop: 18 }}>
+            <button
+              className="btnPrimary"
+              disabled={!canSubmit}
+              onClick={() => submitQuiz(false)}
+              style={{ width: "100%" }}
+              title={!hasAnyChecked ? "Označi bar jedan odgovor" : ""}
+            >
+              Pošalji odgovore
+            </button>
+
+            {!hasAnyChecked && (
+              <div style={{ marginTop: 8, fontSize: 12, opacity: 0.75, fontWeight: 700 }}>
+                * Moraš označiti bar jedan odgovor prije predaje.
+              </div>
+            )}
+          </div>
+        )}
 
         {started && locked && (
           <div style={{ marginTop: 18, opacity: 0.85 }}>
