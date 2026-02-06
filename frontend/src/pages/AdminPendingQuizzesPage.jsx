@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { http } from "../api/http";
+import { getSocket } from "../realtime/socket";
+
 
 export default function AdminPendingQuizzesPage() {
   const [items, setItems] = useState([]);
@@ -29,6 +31,36 @@ export default function AdminPendingQuizzesPage() {
     load();
   }, []);
 
+  useEffect(() => {
+    const s = getSocket();
+
+    // kad stigne novi pending kviz → dodaj ga u listu
+    const onPending = (quiz) => {
+      setItems((prev) => {
+        // zaštita da ne duplira
+        if (prev.some((x) => x.id === quiz.id)) return prev;
+        return [quiz, ...prev];
+      });
+    };
+
+    // kad se kviz odobri ili odbije → više nije pending → ukloni ga
+    const removeFromPending = (quiz) => {
+      setItems((prev) => prev.filter((x) => x.id !== quiz.id));
+    };
+
+    s.on("quiz_pending", onPending);
+    s.on("quiz_approved", removeFromPending);
+    s.on("quiz_rejected", removeFromPending);
+
+    // cleanup obavezno (da ne gomila listener-e kad se vratiš na stranicu)
+    return () => {
+      s.off("quiz_pending", onPending);
+      s.off("quiz_approved", removeFromPending);
+      s.off("quiz_rejected", removeFromPending);
+    };
+  }, []);
+
+
   const total = useMemo(() => items.length, [items]);
 
   async function approve(id) {
@@ -37,7 +69,6 @@ export default function AdminPendingQuizzesPage() {
     try {
       await http.post(`/quizzes/${id}/approve`);
       show("success", "Kviz je odobren.");
-      await load();
     } catch (e) {
       show("error", e?.response?.data?.error || "Approve nije uspeo.");
     } finally {

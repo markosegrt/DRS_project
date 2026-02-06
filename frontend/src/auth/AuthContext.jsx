@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { http } from "../api/http";
+import { connectSocket, disconnectSocket } from "../realtime/socket";
+
 
 const AuthContext = createContext(null);
 
@@ -24,6 +26,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem("access_token", accessToken);
     // odmah povuci profil
     await fetchMe();
+    connectSocket();
   }
 
   async function register(payload) {
@@ -49,6 +52,11 @@ export function AuthProvider({ children }) {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (user) connectSocket();
+    else disconnectSocket();
+  }, [user]);
 
   const value = useMemo(
     () => ({ user, loading, login, register, logout, refreshMe: fetchMe }),
