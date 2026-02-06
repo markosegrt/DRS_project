@@ -24,7 +24,7 @@ class QuizService:
         r.raise_for_status()
         created = r.json()
 
-        self.socketio.emit("quiz_pending", created, namespace="/ws")
+        self.socketio.emit("quiz_pending", created)
         return created
 
     def approve_quiz(self, jwt_token: str, role: str, quiz_id: str) -> dict:
@@ -39,7 +39,7 @@ class QuizService:
         r.raise_for_status()
         approved = r.json()
 
-        self.socketio.emit("quiz_approved", approved, namespace="/ws")
+        self.socketio.emit("quiz_approved",approved)
         return approved
 
     def reject_quiz(self, jwt_token: str, role: str, quiz_id: str, reason: str) -> dict:
@@ -55,7 +55,7 @@ class QuizService:
         r.raise_for_status()
         rejected = r.json()
 
-        self.socketio.emit("quiz_rejected", rejected, namespace="/ws")
+        self.socketio.emit("quiz_rejected", rejected)
         return rejected
 
     def list_approved(self, jwt_token: str) -> dict:

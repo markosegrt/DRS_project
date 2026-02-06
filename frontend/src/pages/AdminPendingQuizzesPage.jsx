@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { http } from "../api/http";
-import { getSocket } from "../realtime/socket";
+import { connectSocket } from "../realtime/socket"; // umesto getSocket
 
 
 export default function AdminPendingQuizzesPage() {
@@ -32,7 +32,7 @@ export default function AdminPendingQuizzesPage() {
   }, []);
 
   useEffect(() => {
-    const s = getSocket();
+  const s = connectSocket(); //  garantuje konekciju
 
     // kad stigne novi pending kviz → dodaj ga u listu
     const onPending = (quiz) => {

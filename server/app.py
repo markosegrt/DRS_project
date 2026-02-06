@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, request
 from flask_cors import CORS
 from flask_socketio import SocketIO
 
@@ -45,6 +45,16 @@ def create_app():
 
     socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
+    # DODATO: eksplicitni WS namespace "/ws" (da front dobija real-time evente stabilno)
+    @socketio.on("connect")
+    def ws_connect():
+        print("[WS] connected:", request.sid)
+
+
+    @socketio.on("disconnect")
+    def ws_disconnect():
+        print("[WS] disconnected:", request.sid)
+
     hasher = PasswordHasher()
     jwtp = JwtProvider(
         secret=Config.SECRET_KEY,
@@ -63,7 +73,6 @@ def create_app():
         smtp_ssl=Config.SMTP_SSL,
     )
 
-
     auth_service = AuthService(hasher, jwtp, Config.MAX_FAILED_LOGINS, Config.LOCKOUT_SECONDS)
     user_service = UserService(mailer)
     quiz_service = QuizService(Config.QUIZ_SERVICE_URL, socketio)
@@ -81,7 +90,6 @@ def create_app():
     app.register_blueprint(build_admin_routes(admin_controller, req_auth, require_role), url_prefix="/admin")
     app.register_blueprint(build_quiz_routes(quiz_controller, req_auth, require_role), url_prefix="/quizzes")
     app.register_blueprint(build_internal_routes(internal_controller, req_auth), url_prefix="/internal")
-
 
     register_error_handlers(app)
 

@@ -5,7 +5,7 @@ let socket = null;
 
 export function getSocket() {
   if (!socket) {
-    socket = io(`${API_BASE_URL}/ws`, {
+    socket = io(API_BASE_URL, {
       transports: ["polling", "websocket"],
       autoConnect: false,
     });
@@ -25,7 +25,6 @@ export function connectSocket() {
   if (!s.connected) s.connect();
   return s;
 }
-
 
 export function disconnectSocket() {
   if (socket && socket.connected) socket.disconnect();
