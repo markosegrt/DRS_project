@@ -77,7 +77,7 @@ def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list, b
     a.status = "DONE"
     db.session.commit()
 
-    # ✅ pošalji serveru rezultat da server pošalje mail igraču (spec)
+    # pošalji serveru rezultat da server pošalje mail igraču (spec)
     q = Quiz.query.filter_by(id=quiz_id).first()
     notify_server_result(
         bearer=bearer,
