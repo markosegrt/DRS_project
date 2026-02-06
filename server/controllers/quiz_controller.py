@@ -37,3 +37,9 @@ class QuizController:
         return jsonify(self.quiz_service.leaderboard(g.token, quiz_id)), 200
 
   
+    def update_quiz(self, quiz_id: str):
+        payload = request.get_json(force=True) or {}
+        return jsonify(self.quiz_service.update_quiz(g.token, g.role, quiz_id, payload)), 200
+
+    def delete_quiz(self, quiz_id: str):
+        return jsonify(self.quiz_service.delete_quiz(g.token, g.role, quiz_id)), 200

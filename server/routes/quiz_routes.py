@@ -72,4 +72,20 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
         methods=["POST"],
     )
 
+    # UPDATE (moderator/admin)
+    bp.add_url_rule(
+        "/<quiz_id>",
+        endpoint="update_quiz",
+        view_func=require_auth(require_role("MODERATOR", "ADMIN")(quiz_controller.update_quiz)),
+        methods=["PUT"],
+    )
+
+    # DELETE (moderator/admin)
+    bp.add_url_rule(
+        "/<quiz_id>",
+        endpoint="delete_quiz",
+        view_func=require_auth(require_role("MODERATOR", "ADMIN")(quiz_controller.delete_quiz)),
+        methods=["DELETE"],
+    )
+
     return bp

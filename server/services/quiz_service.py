@@ -6,6 +6,7 @@ class QuizService:
     Proxy ka quiz-servisu (DB2).
     KT1: moderator kreira -> admin dobija WS event.
     """
+
     def __init__(self, base_url: str, socketio):
         self.base_url = base_url.rstrip("/")
         self.socketio = socketio
@@ -78,8 +79,36 @@ class QuizService:
     def pending_quizzes(self, jwt_token: str, role: str) -> dict:
         if role != "ADMIN":
             raise PermissionError("Only admin can view pending quizzes.")
+
         r = requests.get(
             f"{self.base_url}/admin/quizzes/pending",
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    # ✅ UPDATE kviza (MODERATOR/ADMIN)
+    def update_quiz(self, jwt_token: str, role: str, quiz_id: str, payload: dict) -> dict:
+        if role not in ["MODERATOR", "ADMIN"]:
+            raise PermissionError("Only moderator/admin can update quizzes.")
+
+        r = requests.put(
+            f"{self.base_url}/quizzes/{quiz_id}",
+            json=payload,
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    # ✅ DELETE kviza (MODERATOR/ADMIN)
+    def delete_quiz(self, jwt_token: str, role: str, quiz_id: str) -> dict:
+        if role not in ["MODERATOR", "ADMIN"]:
+            raise PermissionError("Only moderator/admin can delete quizzes.")
+
+        r = requests.delete(
+            f"{self.base_url}/quizzes/{quiz_id}",
             headers={"Authorization": f"Bearer {jwt_token}"},
             timeout=10,
         )
