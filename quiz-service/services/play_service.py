@@ -1,6 +1,9 @@
 import json
 import time
 from datetime import datetime
+from multiprocessing import Process
+
+
 
 from models.db import db
 from models.quiz_model import Quiz
@@ -50,6 +53,49 @@ def grade_attempt(attempt: Attempt, answers: list):
     return score
 
 
+def _grade_in_background(attempt_id: str, bearer: str):
+    # Lazy import da izbegne circular import
+    from app import create_app
+
+    app = create_app()
+    with app.app_context():
+        ...
+
+        a = Attempt.query.filter_by(id=attempt_id).first()
+        if not a:
+            return
+
+        # učitaj answers iz baze (ne iz request-a)
+        answers = json.loads(a.answers_json or "[]")
+
+        # simulacija duže obrade
+        time.sleep(GRADING_SLEEP)
+
+        score = grade_attempt(a, answers)
+
+        elapsed = None
+        if a.started_at and a.submitted_at:
+            elapsed = int((a.submitted_at - a.started_at).total_seconds())
+
+        a.score = score
+        a.elapsed_seconds = elapsed
+        a.status = "DONE"
+        db.session.commit()
+
+        # callback serveru da on pošalje mail igraču
+        q = Quiz.query.filter_by(id=a.quiz_id).first()
+        notify_server_result(
+            bearer=bearer,
+            payload={
+                "userId": int(a.user_id),
+                "quizId": a.quiz_id,
+                "quizTitle": (q.title if q else "Kviz"),
+                "score": score,
+                "elapsedSeconds": elapsed,
+            },
+        )
+
+
 def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list, bearer: str):
     a = Attempt.query.filter_by(id=attempt_id, quiz_id=quiz_id, user_id=int(user_id)).first()
     if not a:
@@ -63,34 +109,11 @@ def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list, b
     a.answers_json = json.dumps(answers)
     db.session.commit()
 
-    # ⚠️ trenutno je blokirajuće (to ćemo kasnije pretvoriti u async/proces)
-    time.sleep(GRADING_SLEEP)
+    #  asinhrono: pokreni proces i odmah vrati response
+    p = Process(target=_grade_in_background, args=(str(a.id), bearer), daemon=True)
+    p.start()
 
-    score = grade_attempt(a, answers)
-
-    elapsed = None
-    if a.started_at and a.submitted_at:
-        elapsed = int((a.submitted_at - a.started_at).total_seconds())
-
-    a.score = score
-    a.elapsed_seconds = elapsed
-    a.status = "DONE"
-    db.session.commit()
-
-    # pošalji serveru rezultat da server pošalje mail igraču (spec)
-    q = Quiz.query.filter_by(id=quiz_id).first()
-    notify_server_result(
-        bearer=bearer,
-        payload={
-            "userId": int(user_id),
-            "quizId": quiz_id,
-            "quizTitle": (q.title if q else "Kviz"),
-            "score": score,
-            "elapsedSeconds": elapsed,
-        },
-    )
-
-    return {"attemptId": a.id, "status": "DONE", "score": score, "elapsedSeconds": elapsed}
+    return {"attemptId": a.id, "status": "PROCESSING"}
 
 
 def leaderboard(quiz_id: str):
@@ -112,3 +135,16 @@ def leaderboard(quiz_id: str):
         })
 
     return {"items": items}
+
+def get_attempt_status(user_id: int, attempt_id: str):
+    a = Attempt.query.filter_by(id=attempt_id, user_id=int(user_id)).first()
+    if not a:
+        raise AppError("Attempt not found.", 404)
+
+    return {
+        "attemptId": a.id,
+        "status": a.status,
+        "score": a.score,
+        "elapsedSeconds": a.elapsed_seconds,
+    }
+

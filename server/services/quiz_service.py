@@ -88,7 +88,7 @@ class QuizService:
         r.raise_for_status()
         return r.json()
 
-    # ✅ UPDATE kviza (MODERATOR/ADMIN)
+    #  UPDATE kviza (MODERATOR/ADMIN)
     def update_quiz(self, jwt_token: str, role: str, quiz_id: str, payload: dict) -> dict:
         if role not in ["MODERATOR", "ADMIN"]:
             raise PermissionError("Only moderator/admin can update quizzes.")
@@ -102,7 +102,7 @@ class QuizService:
         r.raise_for_status()
         return r.json()
 
-    # ✅ DELETE kviza (MODERATOR/ADMIN)
+    # DELETE kviza (MODERATOR/ADMIN)
     def delete_quiz(self, jwt_token: str, role: str, quiz_id: str) -> dict:
         if role not in ["MODERATOR", "ADMIN"]:
             raise PermissionError("Only moderator/admin can delete quizzes.")
@@ -137,6 +137,15 @@ class QuizService:
     def leaderboard(self, jwt_token: str, quiz_id: str) -> dict:
         r = requests.get(
             f"{self.base_url}/play/quizzes/{quiz_id}/leaderboard",
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def attempt_status(self, jwt_token: str, attempt_id: str) -> dict:
+        r = requests.get(
+            f"{self.base_url}/play/attempts/{attempt_id}",
             headers={"Authorization": f"Bearer {jwt_token}"},
             timeout=10,
         )

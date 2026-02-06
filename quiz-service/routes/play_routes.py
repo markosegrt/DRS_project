@@ -18,3 +18,10 @@ def submit(quiz_id):
 @require_auth
 def leaderboard(quiz_id):
     return play_controller.leaderboard(quiz_id)
+
+@play_bp.get("/play/attempts/<attempt_id>")
+@require_auth
+def attempt_status(attempt_id):
+    return play_controller.attempt_status(attempt_id)
+
+

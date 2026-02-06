@@ -43,3 +43,6 @@ class QuizController:
 
     def delete_quiz(self, quiz_id: str):
         return jsonify(self.quiz_service.delete_quiz(g.token, g.role, quiz_id)), 200
+
+    def attempt_status(self, attempt_id: str):
+        return jsonify(self.quiz_service.attempt_status(g.token, attempt_id)), 200

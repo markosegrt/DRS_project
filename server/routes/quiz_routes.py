@@ -88,4 +88,12 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
         methods=["DELETE"],
     )
 
+    bp.add_url_rule(
+    "/attempts/<attempt_id>",
+    endpoint="attempt_status",
+    view_func=require_auth(quiz_controller.attempt_status),
+    methods=["GET"],
+)
+
+
     return bp

@@ -139,7 +139,7 @@ export default function QuizPlayPage() {
         return;
       }
 
-      // ✅ mora biti bar jedan čekiran (ako nije auto-submit zbog isteka vremena)
+      //  mora biti bar jedan čekiran (ako nije auto-submit zbog isteka vremena)
       if (!auto && !hasAnyChecked) {
         show("error", "Moraš označiti bar jedan odgovor prije predaje.");
         return;
@@ -175,32 +175,31 @@ export default function QuizPlayPage() {
     }
   }
 
-  function startPollingForResult() {
-    if (pollRef.current) clearInterval(pollRef.current);
+ function startPollingForResult() {
+  if (pollRef.current) clearInterval(pollRef.current);
 
-    pollRef.current = setInterval(async () => {
-      try {
-        const res = await http.get(`/play/quizzes/${id}/leaderboard`);
-        const items = res.data?.items ?? res.data ?? [];
+  pollRef.current = setInterval(async () => {
+    try {
+      const res = await http.get(`/quizzes/attempts/${attemptId}`);
+      const st = res.data;
 
-        const mine = Array.isArray(items)
-          ? items.find((x) => x.attemptId === attemptId || x.attempt_id === attemptId)
-          : null;
+      if (st?.status === "DONE") {
+  clearInterval(pollRef.current);
+  pollRef.current = null;
 
-        if (mine) {
-          clearInterval(pollRef.current);
-          pollRef.current = null;
+  setProcessing(false);
+  setLocked(true); // može i false, kako želiš, ali bar da bude konzistentno
+  const pts = st.score ?? 0;
+  show("success", "Obrada završena. Rezultat je poslat na email.");
 
-          setProcessing(false);
+}
 
-          const pts = mine.points ?? mine.score ?? 0;
-          show("success", `Obrada završena. Osvojili ste ${pts} bodova.`);
-        }
-      } catch {
-        // ignore
-      }
-    }, 1500);
-  }
+    } catch {
+      // ignore
+    }
+  }, 1000);
+}
+
 
   if (loading) return <div style={{ padding: 20 }}>Učitavanje...</div>;
   if (!quiz) return <div style={{ padding: 20 }}>Kviz nije pronađen.</div>;
