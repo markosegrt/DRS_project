@@ -18,6 +18,8 @@ import CreateQuizPage from "./pages/CreateQuizPage";
 import AdminPendingQuizzesPage from "./pages/AdminPendingQuizzesPage";
 
 import ModeratorRoute from "./auth/ModeratorRoute";
+import EditQuizPage from "./pages/EditQuizPage";
+
 
 
 export default function App() {
@@ -43,6 +45,15 @@ export default function App() {
             </ModeratorRoute>
           }
         />
+        <Route
+          path="/moderator/quizzes/:id/edit"
+          element={
+            <ModeratorRoute>
+              <EditQuizPage />
+            </ModeratorRoute>
+          }
+        />
+
 
 
         <Route

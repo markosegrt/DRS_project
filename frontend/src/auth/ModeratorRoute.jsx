@@ -7,7 +7,10 @@ export default function ModeratorRoute({ children }) {
 
   if (loading) return <div style={{ padding: 16 }}>Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== "MODERATOR") return <Navigate to="/me" replace />;
+
+  // dozvoli i ADMIN (backend već dopušta moderator/admin)
+  if (user.role !== "MODERATOR" && user.role !== "ADMIN")
+    return <Navigate to="/me" replace />;
 
   return children;
 }

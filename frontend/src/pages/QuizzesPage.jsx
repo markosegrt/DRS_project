@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import { http } from "../api/http";
 
 export default function QuizzesPage() {
@@ -7,6 +8,9 @@ export default function QuizzesPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const { user } = useAuth();
+  const canManage = user?.role === "ADMIN" || user?.role === "MODERATOR";
 
   const fetchQuizzes = async () => {
     try {
@@ -22,6 +26,18 @@ export default function QuizzesPage() {
       setLoading(false);
     }
   };
+
+  async function handleDelete(id) {
+    if (!window.confirm("Obrisati kviz?")) return;
+
+    try {
+      setErr("");
+      await http.delete(`/quizzes/${id}`);
+      setRefreshKey((x) => x + 1);
+    } catch (e) {
+      setErr(e?.response?.data?.error || "Brisanje nije uspelo.");
+    }
+  }
 
   useEffect(() => {
     fetchQuizzes();
@@ -66,7 +82,11 @@ export default function QuizzesPage() {
             </p>
           </div>
 
-          <button className="btnGhost" onClick={() => setRefreshKey((x) => x + 1)} disabled={loading}>
+          <button
+            className="btnGhost"
+            onClick={() => setRefreshKey((x) => x + 1)}
+            disabled={loading}
+          >
             {loading ? "Učitavam..." : "Refresh"}
           </button>
         </div>
@@ -74,18 +94,28 @@ export default function QuizzesPage() {
         {err && <div className="errorBox">{err}</div>}
 
         {loading && !err && (
-          <div style={{ padding: "18px 2px", color: "#6b7280" }}>Učitavanje kvizova...</div>
+          <div style={{ padding: "18px 2px", color: "#6b7280" }}>
+            Učitavanje kvizova...
+          </div>
         )}
 
         {!loading && !err && normalized.length === 0 && (
-          <div style={{ padding: "18px 2px", color: "#6b7280" }}>Nema dostupnih kvizova.</div>
+          <div style={{ padding: "18px 2px", color: "#6b7280" }}>
+            Nema dostupnih kvizova.
+          </div>
         )}
 
         {!loading && !err && normalized.length > 0 && (
           <div style={styles.grid}>
             {normalized.map((q) => (
               <div key={q.id} style={styles.quizCard}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                  }}
+                >
                   <div style={{ minWidth: 0 }}>
                     <div style={styles.quizTitle} title={q.title}>
                       {q.title}
@@ -94,24 +124,50 @@ export default function QuizzesPage() {
                     <div style={styles.metaRow}>
                       {q.questionsCount !== null && (
                         <span style={styles.pill}>
-                          {q.questionsCount} {q.questionsCount === 1 ? "pitanje" : "pitanja"}
+                          {q.questionsCount}{" "}
+                          {q.questionsCount === 1 ? "pitanje" : "pitanja"}
                         </span>
                       )}
 
                       {q.duration !== null && (
                         <span style={styles.pill}>Trajanje: {q.duration}s</span>
                       )}
+
+                      {q.status && <span style={styles.pill}>{q.status}</span>}
                     </div>
                   </div>
 
-                  <Link
-                    to={`/quizzes/${q.id}`}
+                  <div
                     style={{
-                      ...styles.openBtn,
+                      display: "flex",
+                      gap: 10,
+                      alignItems: "center",
+                      flexShrink: 0,
                     }}
                   >
-                    Otvori
-                  </Link>
+                    <Link to={`/quizzes/${q.id}`} style={{ ...styles.openBtn }}>
+                      Otvori
+                    </Link>
+
+                    {canManage && (
+                      <>
+                        <Link
+                          to={`/moderator/quizzes/${q.id}/edit`}
+                          className="btnGhost"
+                          style={{ textDecoration: "none" }}
+                        >
+                          Edit
+                        </Link>
+
+                        <button
+                          className="btnGhost"
+                          onClick={() => handleDelete(q.id)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -156,64 +212,26 @@ const styles = {
   },
 
   pill: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 6,
+    fontSize: 12,
+    fontWeight: 700,
     padding: "6px 10px",
     borderRadius: 999,
-    fontSize: 12,
-    fontWeight: 800,
     border: "1px solid #e6e8ef",
+    background: "rgba(255,255,255,0.75)",
     color: "#374151",
-    background: "#ffffff",
-  },
-
-  pillOk: {
-    background: "#dcfce7",
-    borderColor: "#86efac",
-    color: "#166534",
-  },
-
-  pillWarn: {
-    background: "#fef9c3",
-    borderColor: "#fde047",
-    color: "#854d0e",
-  },
-
-  pillBad: {
-    background: "#fee2e2",
-    borderColor: "#fca5a5",
-    color: "#991b1b",
   },
 
   openBtn: {
-    flex: "0 0 auto",
-    alignSelf: "flex-start",
-    padding: "10px 14px",
-    borderRadius: 14,
-    fontWeight: 900,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "10px 12px",
+    borderRadius: 12,
+    border: "1px solid #e6e8ef",
+    background: "#111827",
     color: "white",
+    fontWeight: 800,
     textDecoration: "none",
-    background: "linear-gradient(90deg, #7c3aed, #4f46e5)",
-    boxShadow: "0 14px 26px rgba(124,58,237,0.22)",
-  },
-
-  divider: {
-    marginTop: 14,
-    marginBottom: 12,
-    height: 1,
-    background: "rgba(17,24,39,0.08)",
-  },
-
-  smallHint: {
-    color: "#6b7280",
-    fontSize: 13,
-    lineHeight: 1.4,
+    whiteSpace: "nowrap",
   },
 };
-
-// responsive bez CSS fajla: 1 kolona na manjim ekranima
-const mq = window.matchMedia?.("(max-width: 780px)");
-if (mq?.matches) {
-  styles.grid.gridTemplateColumns = "1fr";
-}
