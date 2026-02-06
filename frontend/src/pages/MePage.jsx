@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { http } from "../api/http";
 
@@ -28,15 +28,17 @@ export default function MePage() {
     country: "",
     street: "",
     street_number: "",
-    avatar_url: "",
   });
 
   const [notice, setNotice] = useState({ type: "", text: "" });
   const [saving, setSaving] = useState(false);
   const [noticeTimer, setNoticeTimer] = useState(null);
-
-  // kontrola prikaza slike (fallback ako url pukne)
   const [imgOk, setImgOk] = useState(true);
+
+  // Upload UI state
+  const fileRef = useRef(null);
+  const [pickedName, setPickedName] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -49,7 +51,6 @@ export default function MePage() {
       country: user.country || "",
       street: user.street || "",
       street_number: user.street_number || "",
-      avatar_url: user.avatar_url || "",
     });
 
     setImgOk(true);
@@ -57,46 +58,23 @@ export default function MePage() {
 
   const showNotice = (type, text) => {
     setNotice({ type, text });
-
     if (noticeTimer) clearTimeout(noticeTimer);
-
-    const t = setTimeout(() => {
-      setNotice({ type: "", text: "" });
-    }, 3000);
-
+    const t = setTimeout(() => setNotice({ type: "", text: "" }), 3000);
     setNoticeTimer(t);
   };
 
-  const cleanUrl = useMemo(() => (form.avatar_url || "").trim(), [form.avatar_url]);
-
-  const avatarSrc = useMemo(() => {
-    if (!cleanUrl) return DEFAULT_AVATAR;
-    if (!cleanUrl.startsWith("https://")) return DEFAULT_AVATAR;
-    if (!imgOk) return DEFAULT_AVATAR;
-    return cleanUrl;
-  }, [cleanUrl, imgOk]);
-
   const onChange = (k) => (e) => {
     setNotice({ type: "", text: "" });
-    const v = e.target.value;
-    setForm((p) => ({ ...p, [k]: v }));
-
-    if (k === "avatar_url") {
-      setImgOk(true); // reset fallback kad korisnik promijeni link
-    }
+    setForm((p) => ({ ...p, [k]: e.target.value }));
   };
 
   const onSave = async (e) => {
     e.preventDefault();
-    setNotice({ type: "", text: "" });
     setSaving(true);
+    setNotice({ type: "", text: "" });
 
     try {
-      await http.put("/users/me", {
-        ...form,
-        avatar_url: form.avatar_url,
-      });
-
+      await http.put("/users/me", form);
       await refreshMe();
       showNotice("success", "Saved.");
     } catch (e2) {
@@ -106,19 +84,100 @@ export default function MePage() {
     }
   };
 
+  const uploadAvatar = async (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+
+    try {
+      setUploading(true);
+      await http.post("/users/me/avatar", fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      await refreshMe();
+      setImgOk(true);
+      showNotice("success", "Profile image updated.");
+
+      // reset input (da može ponovo isti fajl)
+      setPickedName("");
+      if (fileRef.current) fileRef.current.value = "";
+    } catch (e) {
+      showNotice("error", e?.response?.data?.error || "Avatar upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const deleteAvatar = async () => {
+    try {
+      setUploading(true);
+      await http.delete("/users/me/avatar");
+      await refreshMe();
+      setImgOk(false);
+      showNotice("success", "Profile image removed.");
+    } catch (e) {
+      showNotice("error", e?.response?.data?.error || "Avatar delete failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   if (!user) return null;
 
-  // ko smije uploadovati avatar url (po tvom pravilu)
-  const canAvatar = user.role === "IGRAC" || user.role === "MODERATOR";
+  const canAvatar = user.role === "IGRAC" || user.role === "MODERATOR" || user.role === "ADMIN";
+
+  const avatarSrc = useMemo(() => {
+    if (!user?.has_avatar) return DEFAULT_AVATAR;
+    if (!imgOk) return DEFAULT_AVATAR;
+    return `${import.meta.env.VITE_API_BASE_URL}/users/${user.id}/avatar`;
+  }, [user, imgOk]);
+
+  // Mini inline styles samo za ovaj upload deo (da ne diraš globalni CSS)
+  const uploadCard = {
+    padding: 14,
+    borderRadius: 16,
+    border: "1px solid rgba(0,0,0,0.08)",
+    background: "rgba(255,255,255,0.55)",
+    display: "grid",
+    gap: 10,
+  };
+
+  const row = {
+    display: "flex",
+    gap: 10,
+    alignItems: "center",
+    flexWrap: "wrap",
+  };
+
+  const btn = {
+    height: 42,
+    padding: "0 14px",
+    borderRadius: 14,
+    border: "1px solid rgba(0,0,0,0.10)",
+    background: "rgba(255,255,255,0.85)",
+    fontWeight: 800,
+    cursor: "pointer",
+  };
+
+  const btnPrimary = {
+    ...btn,
+    border: "1px solid rgba(124,58,237,0.35)",
+    background: "rgba(124,58,237,0.10)",
+  };
+
+  const btnDanger = {
+    ...btn,
+    border: "1px solid rgba(220,38,38,0.35)",
+    background: "rgba(220,38,38,0.10)",
+  };
+
+  const helper = { fontSize: 12, opacity: 0.75, lineHeight: 1.35 };
 
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card" style={{ width: "100%", maxWidth: 820 }}>
         <div className="profileHeader">
           <div>
-            <h2 className="cardTitle" style={{ marginBottom: 6 }}>
-              My profile
-            </h2>
+            <h2 className="cardTitle" style={{ marginBottom: 6 }}>My profile</h2>
             <p className="cardSubtitle" style={{ marginBottom: 0 }}>
               Email: <b>{user.email}</b> · Role: <b>{user.role}</b>
             </p>
@@ -140,20 +199,11 @@ export default function MePage() {
           <div className="row2">
             <div className="field">
               <label>First name</label>
-              <input
-                className="input"
-                value={form.first_name}
-                onChange={onChange("first_name")}
-              />
+              <input className="input" value={form.first_name} onChange={onChange("first_name")} />
             </div>
-
             <div className="field">
               <label>Last name</label>
-              <input
-                className="input"
-                value={form.last_name}
-                onChange={onChange("last_name")}
-              />
+              <input className="input" value={form.last_name} onChange={onChange("last_name")} />
             </div>
           </div>
 
@@ -167,7 +217,6 @@ export default function MePage() {
                 onChange={onChange("birth_date")}
               />
             </div>
-
             <div className="field">
               <label>Gender</label>
               <select className="select" value={form.gender} onChange={onChange("gender")}>
@@ -182,7 +231,6 @@ export default function MePage() {
               <label>Country</label>
               <input className="input" value={form.country} onChange={onChange("country")} />
             </div>
-
             <div className="field">
               <label>Street</label>
               <input className="input" value={form.street} onChange={onChange("street")} />
@@ -191,22 +239,77 @@ export default function MePage() {
 
           <div className="field">
             <label>Street number</label>
-            <input
-              className="input"
-              value={form.street_number}
-              onChange={onChange("street_number")}
-            />
+            <input className="input" value={form.street_number} onChange={onChange("street_number")} />
           </div>
 
           {canAvatar && (
-            <div className="field">
-              <label>Profile image (https URL)</label>
-              <input
-                className="input"
-                value={form.avatar_url}
-                onChange={onChange("avatar_url")}
-                placeholder="https://example.com/photo.jpg (or leave empty to remove)"
-              />
+            <div className="field" style={{ marginTop: 6 }}>
+              <label style={{ marginBottom: 8 }}>Profile image</label>
+
+              <div style={uploadCard}>
+                <div style={row}>
+                  {/* Hidden input */}
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setPickedName(f.name);
+
+                      // optional: basic size limit (2MB)
+                      const max = 2 * 1024 * 1024;
+                      if (f.size > max) {
+                        showNotice("error", "Image is too large. Max 2MB.");
+                        // reset
+                        if (fileRef.current) fileRef.current.value = "";
+                        setPickedName("");
+                        return;
+                      }
+
+                      uploadAvatar(f);
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    style={btnPrimary}
+                    disabled={uploading}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    {uploading ? "Uploading..." : "Upload new"}
+                  </button>
+
+                  <div style={{ fontSize: 13, opacity: 0.85 }}>
+                    {pickedName ? (
+                      <>
+                        Selected: <b>{pickedName}</b>
+                      </>
+                    ) : user.has_avatar ? (
+                      <span>Current image is set.</span>
+                    ) : (
+                      <span>No image uploaded.</span>
+                    )}
+                  </div>
+
+                  {user.has_avatar && (
+                    <button
+                      type="button"
+                      style={btnDanger}
+                      disabled={uploading}
+                      onClick={deleteAvatar}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <div style={helper}>
+                  Recommended: square image (e.g., 512×512). JPG/PNG. Max 2MB.
+                </div>
+              </div>
             </div>
           )}
 
