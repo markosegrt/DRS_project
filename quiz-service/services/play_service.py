@@ -1,13 +1,15 @@
 import json
 import time
 from datetime import datetime
+
 from models.db import db
 from models.quiz_model import Quiz
 from models.question_model import Question
 from models.attempt_model import Attempt
 from middlewares.error_handler import AppError
+from services.server_callback_service import notify_server_result  # ✅ import
 
-GRADING_SLEEP = 5  # možeš čitati i iz .env ako želiš
+GRADING_SLEEP = 5  # možeš i iz .env ako hoćeš
 
 
 def start_attempt(user_id: int, quiz_id: str):
@@ -41,14 +43,14 @@ def grade_attempt(attempt: Attempt, answers: list):
         q = questions[qi]
         correct = json.loads(q.correct_indexes_json)
 
-        # jednostavno: tačno ako je skup isti
+        # tačno ako je skup isti
         if sorted([int(x) for x in chosen]) == sorted([int(x) for x in correct]):
             score += int(q.points)
 
     return score
 
 
-def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list):
+def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list, bearer: str):
     a = Attempt.query.filter_by(id=attempt_id, quiz_id=quiz_id, user_id=int(user_id)).first()
     if not a:
         raise AppError("Attempt not found.", 404)
@@ -61,24 +63,21 @@ def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list):
     a.answers_json = json.dumps(answers)
     db.session.commit()
 
-    # simulacija asinhrone obrade (po PDF-u) – ovde je “blokirajuće”
+    # ⚠️ trenutno je blokirajuće (to ćemo kasnije pretvoriti u async/proces)
     time.sleep(GRADING_SLEEP)
 
-    # scoring
     score = grade_attempt(a, answers)
 
-    # elapsed
+    elapsed = None
     if a.started_at and a.submitted_at:
         elapsed = int((a.submitted_at - a.started_at).total_seconds())
-    else:
-        elapsed = None
 
     a.score = score
     a.elapsed_seconds = elapsed
     a.status = "DONE"
     db.session.commit()
 
-        # Pošalji serveru rezultat da server pošalje mail igraču (spec)
+    # ✅ pošalji serveru rezultat da server pošalje mail igraču (spec)
     q = Quiz.query.filter_by(id=quiz_id).first()
     notify_server_result(
         bearer=bearer,
@@ -88,9 +87,8 @@ def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list):
             "quizTitle": (q.title if q else "Kviz"),
             "score": score,
             "elapsedSeconds": elapsed,
-        }
+        },
     )
-
 
     return {"attemptId": a.id, "status": "DONE", "score": score, "elapsedSeconds": elapsed}
 
