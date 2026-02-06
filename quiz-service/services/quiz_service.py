@@ -4,6 +4,8 @@ from models.db import db
 from models.quiz_model import Quiz
 from models.question_model import Question
 from middlewares.error_handler import AppError
+from models.attempt_model import Attempt
+
 
 
 def quiz_to_dict(q: Quiz):
@@ -99,3 +101,52 @@ def reject_quiz(quiz_id: str, reason: str):
     q.reject_reason = reason
     db.session.commit()
     return quiz_to_dict(q)
+def update_quiz(actor_user_id: int, actor_role: str, quiz_id: str, payload: dict):
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    if not q:
+        raise AppError("Quiz not found.", 404)
+
+    # MODERATOR može samo svoje
+    if actor_role == "MODERATOR" and int(q.author_id) != int(actor_user_id):
+        raise AppError("Forbidden (not your quiz).", 403)
+
+    # Zamena sadržaja + vrati na PENDING (admin mora opet approve)
+    q.title = payload["title"]
+    q.duration = int(payload["duration"])
+    q.status = "PENDING"
+    q.reject_reason = None
+
+    # obriši stara pitanja i ubaci nova
+    Question.query.filter_by(quiz_id=q.id).delete()
+
+    for it in payload["questions"]:
+        qq = Question(
+            quiz_id=q.id,
+            text=it["text"],
+            options_json=json.dumps(it["options"]),
+            correct_indexes_json=json.dumps(it["correctIndexes"]),
+            points=int(it["points"]),
+        )
+        db.session.add(qq)
+
+    db.session.commit()
+    db.session.refresh(q)
+    return quiz_to_dict(q)
+
+
+def delete_quiz(actor_user_id: int, actor_role: str, quiz_id: str):
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    if not q:
+        raise AppError("Quiz not found.", 404)
+
+    if actor_role == "MODERATOR" and int(q.author_id) != int(actor_user_id):
+        raise AppError("Forbidden (not your quiz).", 403)
+
+    # obriši pitanja + attempts (ako želiš strogo)
+    Question.query.filter_by(quiz_id=q.id).delete()
+    Attempt.query.filter_by(quiz_id=q.id).delete()
+
+    db.session.delete(q)
+    db.session.commit()
+    return {"message": "Deleted.", "id": quiz_id}
+

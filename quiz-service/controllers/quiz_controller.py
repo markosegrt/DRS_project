@@ -9,6 +9,8 @@ from services.quiz_service import (
     list_pending_quizzes,
     approve_quiz,
     reject_quiz,
+     update_quiz,
+    delete_quiz,
 )
 
 def create():
@@ -22,6 +24,13 @@ def list_approved():
 
 def get_for_play(quiz_id: str):
     return get_quiz_safe_for_play(quiz_id)
+
+def update(quiz_id: str):
+    dto = CreateQuizDTO.from_json(request.json or {})
+    return update_quiz(actor_user_id=g.user_id, actor_role=g.role, quiz_id=quiz_id, payload=dto.to_dict())
+
+def delete(quiz_id: str):
+    return delete_quiz(actor_user_id=g.user_id, actor_role=g.role, quiz_id=quiz_id)
 
 # ADMIN (ako koristiš ove helper-e)
 def pending():
