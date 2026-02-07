@@ -75,7 +75,7 @@ def create_app():
 
     auth_service = AuthService(hasher, jwtp, Config.MAX_FAILED_LOGINS, Config.LOCKOUT_SECONDS)
     user_service = UserService(mailer)
-    quiz_service = QuizService(Config.QUIZ_SERVICE_URL, socketio)
+    quiz_service = QuizService(Config.QUIZ_SERVICE_URL, socketio, mailer)
 
     auth_controller = AuthController(auth_service)
     user_controller = UserController(user_service)

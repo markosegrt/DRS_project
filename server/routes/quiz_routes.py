@@ -89,11 +89,20 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
     )
 
     bp.add_url_rule(
-    "/attempts/<attempt_id>",
-    endpoint="attempt_status",
-    view_func=require_auth(quiz_controller.attempt_status),
-    methods=["GET"],
-)
+        "/attempts/<attempt_id>",
+        endpoint="attempt_status",
+        view_func=require_auth(quiz_controller.attempt_status),
+        methods=["GET"],
+    )
+
+    # ADMIN: PDF izvještaj (kreira i šalje mail)
+    bp.add_url_rule(
+        "/<quiz_id>/report",
+        endpoint="report_pdf_and_email",
+        view_func=require_auth(require_role("ADMIN")(quiz_controller.report_pdf_and_email)),
+        methods=["POST"],
+    )
+
 
 
     return bp

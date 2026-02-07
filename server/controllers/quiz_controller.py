@@ -35,7 +35,7 @@ class QuizController:
 
     def leaderboard(self, quiz_id: str):
         return jsonify(self.quiz_service.leaderboard(g.token, quiz_id)), 200
-        
+
     def update_quiz(self, quiz_id: str):
         payload = request.get_json(force=True) or {}
         return jsonify(self.quiz_service.update_quiz(g.token, g.role, quiz_id, payload)), 200
@@ -45,3 +45,7 @@ class QuizController:
 
     def attempt_status(self, attempt_id: str):
         return jsonify(self.quiz_service.attempt_status(g.token, attempt_id)), 200
+
+    def report_pdf_and_email(self, quiz_id: str):
+        result = self.quiz_service.send_report(jwt_token=g.token,role=g.role,user_id=g.user_id,quiz_id=quiz_id,)
+        return jsonify(result), 200

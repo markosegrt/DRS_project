@@ -1,6 +1,6 @@
 import requests
 from models.user import User
-
+from utils.pdf_report import build_quiz_report_pdf
 
 class QuizService:
     """
@@ -8,9 +8,10 @@ class QuizService:
     KT1: moderator kreira -> admin dobija WS event.
     """
 
-    def __init__(self, base_url: str, socketio):
+    def __init__(self, base_url: str, socketio, mailer):
         self.base_url = base_url.rstrip("/")
         self.socketio = socketio
+        self.mailer = mailer
 
     def create_quiz(self, jwt_token: str, role: str, payload: dict) -> dict:
         if role not in ["MODERATOR", "ADMIN"]:
@@ -182,3 +183,43 @@ class QuizService:
         )
         r.raise_for_status()
         return r.json()
+
+    def send_report(self, jwt_token: str, role: str, user_id: int, quiz_id: str) -> dict:
+        if role != "ADMIN":
+            raise PermissionError("Only admin can generate PDF report.")
+
+        admin = User.query.get(user_id)
+        if not admin or not admin.email:
+            raise ValueError("Admin email not found.")
+
+        data = self.leaderboard(jwt_token, quiz_id)
+        quiz_title = data.get("quizTitle") or "Kviz"
+        items = data.get("items", [])
+
+        pdf_bytes = build_quiz_report_pdf(quiz_title, items)
+
+        subject = f"PDF izvještaj - {quiz_title}"
+        body = (
+            f"Zdravo,\n\n"
+            f"U prilogu je PDF izvještaj o rezultatima kviza: {quiz_title}\n"
+            f"Ukupno zapisa: {len(items)}\n\n"
+            f"DRS Quiz"
+        )
+
+        self.socketio 
+
+        self.mailer.send(
+            to_email=admin.email,
+            subject=subject,
+            body=body,
+            attachments=[
+                {
+                    "filename": f"izvjestaj_{quiz_id}.pdf",
+                    "data": pdf_bytes,
+                    "maintype": "application",
+                    "subtype": "pdf",
+                }
+            ],
+        )
+
+        return {"ok": True, "sentTo": admin.email, "quizId": quiz_id}

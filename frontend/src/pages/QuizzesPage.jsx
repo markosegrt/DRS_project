@@ -38,6 +38,17 @@ export default function QuizzesPage() {
     }
   }
 
+  async function handleReport(id) {
+    try {
+      setErr("");
+      await http.post(`/quizzes/${id}/report`);
+      alert("PDF izvještaj je poslat na admin email.");
+    } catch (e) {
+      setErr(e?.response?.data?.error || "Ne mogu kreirati/poslati PDF izvještaj.");
+    }
+  }
+
+
   useEffect(() => {
     fetchQuizzes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,6 +148,11 @@ export default function QuizzesPage() {
                     >
                       Rang lista
                     </Link>
+                    {user?.role === "ADMIN" && (
+                      <button className="btnGhost" onClick={() => handleReport(q.id)}>
+                        PDF izvještaj
+                      </button>
+                    )}
 
                     {canManage && (
                       <>
