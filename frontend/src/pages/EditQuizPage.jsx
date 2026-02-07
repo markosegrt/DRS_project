@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { http } from "../api/http";
 
-/** ✅ podrži i slučaj kad backend vrati options kao stringove */
+/**  podrži i slučaj kad backend vrati options kao stringove */
 function normAnswer(a, fallbackCorrect = false) {
   if (typeof a === "string") {
     return { text: a, correct: Boolean(fallbackCorrect) };
@@ -20,7 +20,7 @@ function normQuestion(q) {
 
   const rawAnswers =
     q?.answers ??
-    q?.options ?? // quiz-service često vraća options: ["a","b","c","d"]
+    q?.options ??
     q?.choices ??
     q?.possibleAnswers ??
     q?.possible_answers ??
@@ -142,14 +142,21 @@ export default function EditQuizPage() {
     });
   };
 
-  const setCorrectAnswer = (qi, ai) => {
+  //  PROMENA: umesto radio (jedan tačan) -> checkbox toggle (više tačnih)
+  const toggleCorrect = (qi, ai) => {
     setQuestions((prev) => {
       const copy = [...prev];
       const q = copy[qi];
-      const answers = (q?.answers ?? []).map((a, idx) => ({
-        ...a,
-        correct: idx === ai,
-      }));
+      const answers = Array.isArray(q?.answers) ? [...q.answers] : [];
+
+      answers[ai] = {
+        ...(answers[ai] ?? { text: "", correct: false }),
+        correct: !Boolean(answers[ai]?.correct),
+      };
+
+      // (opciono) ako nećeš da dozvoliš da ostane 0 tačnih, možeš ovo:
+      // if (!answers.some((x) => x?.correct)) answers[0] = { ...(answers[0] ?? {}), correct: true };
+
       copy[qi] = { ...q, answers };
       return copy;
     });
@@ -180,7 +187,7 @@ export default function EditQuizPage() {
   };
 
   // =========================
-  // SAVE (PUT) ✅ DTO for quiz-service
+  // SAVE (PUT)DTO for quiz-service
   // =========================
   async function handleSave(e) {
     e.preventDefault();
@@ -193,9 +200,7 @@ export default function EditQuizPage() {
         title: String(title || "").trim(),
         duration: Number(duration),
         questions: questions.map((q) => {
-          const options = (q.answers || []).map((a) =>
-            String(a?.text || "").trim()
-          );
+          const options = (q.answers || []).map((a) => String(a?.text || "").trim());
 
           let correctIndexes = (q.answers || [])
             .map((a, idx) => (a?.correct ? idx : null))
@@ -303,10 +308,11 @@ export default function EditQuizPage() {
             <div style={{ marginTop: 12 }}>
               {(q?.answers ?? []).map((a, ai) => (
                 <div key={ai} style={styles.answerRow}>
+                  {/*  PROMENA: radio -> checkbox */}
                   <input
-                    type="radio"
+                    type="checkbox"
                     checked={Boolean(a?.correct)}
-                    onChange={() => setCorrectAnswer(qi, ai)}
+                    onChange={() => toggleCorrect(qi, ai)}
                   />
                   <input
                     className="input"

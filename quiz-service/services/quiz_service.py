@@ -38,14 +38,14 @@ def create_quiz(author_id: int, payload: dict):
         created_at=datetime.utcnow(),
     )
     db.session.add(q)
-    db.session.flush()  # ✅ ovde dobijes q.id (uuid)
+    db.session.flush()  # ovde dobijes q.id (uuid)
 
     for it in payload["questions"]:
         qq = Question(
-            quiz_id=q.id,  # ✅ sad postoji
+            quiz_id=q.id,  #  sad postoji
             text=it["text"],
             options_json=json.dumps(it["options"]),
-            correct_indexes_json=json.dumps(it["correctIndexes"]),
+            correct_indexes_json=json.dumps(it.get("correctIndexes") or it.get("correct_indexes") or []),
             points=int(it["points"]),
         )
         db.session.add(qq)
@@ -124,7 +124,7 @@ def update_quiz(actor_user_id: int, actor_role: str, quiz_id: str, payload: dict
             quiz_id=q.id,
             text=it["text"],
             options_json=json.dumps(it["options"]),
-            correct_indexes_json=json.dumps(it["correctIndexes"]),
+            correct_indexes_json=json.dumps(it.get("correctIndexes") or it.get("correct_indexes") or []),
             points=int(it["points"]),
         )
         db.session.add(qq)

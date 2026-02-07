@@ -36,19 +36,38 @@ def grade_attempt(attempt: Attempt, answers: list):
     # answers: [{questionIndex, chosen:[idx]}]
     questions = Question.query.filter_by(quiz_id=attempt.quiz_id).all()
 
+    def norm_int_list(v):
+        if not isinstance(v, list):
+            return []
+        out = []
+        for x in v:
+            try:
+                out.append(int(x))
+            except:
+                pass
+        return sorted(set(out))
+
     score = 0
-    for a in answers:
-        qi = int(a["questionIndex"])
-        chosen = a.get("chosen", [])
+    for a in (answers or []):
+        try:
+            qi = int(a.get("questionIndex"))
+        except:
+            continue
+
+        chosen = norm_int_list(a.get("chosen") or [])
+
         if qi < 0 or qi >= len(questions):
             continue
 
         q = questions[qi]
-        correct = json.loads(q.correct_indexes_json)
+        try:
+            correct = norm_int_list(json.loads(q.correct_indexes_json or "[]"))
+        except:
+            correct = []
 
-        # tačno ako je skup isti
-        if sorted([int(x) for x in chosen]) == sorted([int(x) for x in correct]):
-            score += int(q.points)
+        # tačno ako je skup isti (više tačnih podržano)
+        if set(chosen) == set(correct):
+            score += int(q.points or 0)
 
     return score
 
