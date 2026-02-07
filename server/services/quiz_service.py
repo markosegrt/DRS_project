@@ -1,4 +1,5 @@
 import requests
+from models.user import User
 
 
 class QuizService:
@@ -135,13 +136,43 @@ class QuizService:
         return r.json()
 
     def leaderboard(self, jwt_token: str, quiz_id: str) -> dict:
+        quiz = self.get_quiz(jwt_token, quiz_id)
+        quiz_title = quiz.get("title") or quiz.get("name") or "Kviz"
+
         r = requests.get(
             f"{self.base_url}/play/quizzes/{quiz_id}/leaderboard",
             headers={"Authorization": f"Bearer {jwt_token}"},
             timeout=10,
         )
         r.raise_for_status()
-        return r.json()
+        resp = r.json() or {}
+
+        items = resp.get("items", [])
+        enriched = []
+
+        for idx, item in enumerate(items, start=1):
+            user = User.query.get(item.get("userId"))
+            if not user:
+                continue
+
+            enriched.append({
+                "rank": idx,
+                "points": item.get("points", 0),
+                "timeSpent": item.get("timeSpent"),
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "firstName": user.first_name,
+                    "lastName": user.last_name,
+                    "displayName": f"{user.first_name} {user.last_name}".strip()
+                }
+            })
+
+        return {
+            "quizId": quiz_id,
+            "quizTitle": quiz_title,
+            "items": enriched
+        }
 
     def attempt_status(self, jwt_token: str, attempt_id: str) -> dict:
         r = requests.get(

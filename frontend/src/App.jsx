@@ -20,6 +20,7 @@ import AdminPendingQuizzesPage from "./pages/AdminPendingQuizzesPage";
 import ModeratorRoute from "./auth/ModeratorRoute";
 import EditQuizPage from "./pages/EditQuizPage";
 
+import LeaderboardPage from "./pages/LeaderboardPage";
 
 
 export default function App() {
@@ -54,8 +55,6 @@ export default function App() {
           }
         />
 
-
-
         <Route
           path="/admin/quizzes"
           element={
@@ -63,6 +62,11 @@ export default function App() {
               <AdminPendingQuizzesPage />
             </AdminRoute>
           }
+        />
+
+        <Route
+          path="/quizzes/:id/leaderboard"
+          element={<LeaderboardPage />}
         />
 
 
