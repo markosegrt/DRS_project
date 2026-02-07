@@ -10,6 +10,8 @@ export default function QuizzesPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const { user } = useAuth();
+
+  const canPlay = user?.role === "IGRAC";
   const canManage = user?.role === "ADMIN" || user?.role === "MODERATOR";
 
   const fetchQuizzes = async () => {
@@ -44,10 +46,12 @@ export default function QuizzesPage() {
       await http.post(`/quizzes/${id}/report`);
       alert("PDF izvještaj je poslat na admin email.");
     } catch (e) {
-      setErr(e?.response?.data?.error || "Ne mogu kreirati/poslati PDF izvještaj.");
+      setErr(
+        e?.response?.data?.error ||
+          "Ne mogu kreirati/poslati PDF izvještaj."
+      );
     }
   }
-
 
   useEffect(() => {
     fetchQuizzes();
@@ -87,7 +91,9 @@ export default function QuizzesPage() {
           <div>
             <h2 className="cardTitle">Kvizovi</h2>
             <p className="cardSubtitle" style={{ marginBottom: 0 }}>
-              Dostupni kvizovi za igranje. Odaberi kviz i klikni <b>Otvori</b>.
+              {canPlay
+                ? <>Dostupni kvizovi za igranje. Klikni <b>Otvori</b>.</>
+                : <>Pregled kvizova (admin / moderator).</>}
             </p>
           </div>
 
@@ -106,7 +112,6 @@ export default function QuizzesPage() {
           <div style={styles.grid}>
             {normalized.map((q) => (
               <div key={q.id} style={styles.quizCard}>
-                {/* HEADER RED */}
                 <div style={styles.headerRow}>
                   <div>
                     <div style={styles.titleRow}>
@@ -132,14 +137,15 @@ export default function QuizzesPage() {
                     </div>
                   </div>
 
-                  {/* DUGMAD DESNO */}
                   <div style={styles.actions}>
-                    <Link
-                      to={`/quizzes/${q.id}`}
-                      style={styles.openBtnPurple}
-                    >
-                      Otvori
-                    </Link>
+                    {canPlay && (
+                      <Link
+                        to={`/quizzes/${q.id}`}
+                        style={styles.openBtnPurple}
+                      >
+                        Otvori
+                      </Link>
+                    )}
 
                     <Link
                       to={`/quizzes/${q.id}/leaderboard`}
@@ -148,8 +154,12 @@ export default function QuizzesPage() {
                     >
                       Rang lista
                     </Link>
+
                     {user?.role === "ADMIN" && (
-                      <button className="btnGhost" onClick={() => handleReport(q.id)}>
+                      <button
+                        className="btnGhost"
+                        onClick={() => handleReport(q.id)}
+                      >
                         PDF izvještaj
                       </button>
                     )}

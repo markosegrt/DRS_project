@@ -28,21 +28,22 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
         methods=["GET"],
     )
 
-    # PLAY
+    #  PLAY (SAMO IGRAC)
     bp.add_url_rule(
         "/<quiz_id>/start",
         endpoint="start_quiz",
-        view_func=require_auth(quiz_controller.start),
+        view_func=require_auth(require_role("IGRAC")(quiz_controller.start)),
         methods=["POST"],
     )
 
     bp.add_url_rule(
         "/<quiz_id>/submit",
         endpoint="submit_quiz",
-        view_func=require_auth(quiz_controller.submit),
+        view_func=require_auth(require_role("IGRAC")(quiz_controller.submit)),
         methods=["POST"],
     )
 
+    # LEADERBOARD (ulogovan)
     bp.add_url_rule(
         "/<quiz_id>/leaderboard",
         endpoint="leaderboard",
@@ -88,6 +89,7 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
         methods=["DELETE"],
     )
 
+    # Attempt status (ulogovan) - može ostati ovako
     bp.add_url_rule(
         "/attempts/<attempt_id>",
         endpoint="attempt_status",
@@ -102,7 +104,5 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
         view_func=require_auth(require_role("ADMIN")(quiz_controller.report_pdf_and_email)),
         methods=["POST"],
     )
-
-
 
     return bp

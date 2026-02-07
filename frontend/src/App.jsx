@@ -22,6 +22,9 @@ import EditQuizPage from "./pages/EditQuizPage";
 
 import LeaderboardPage from "./pages/LeaderboardPage";
 
+import PlayerRoute from "./auth/PlayerRoute";
+
+
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -66,10 +69,12 @@ export default function App() {
 
         <Route
           path="/quizzes/:id/leaderboard"
-          element={<LeaderboardPage />}
+          element={
+            <ProtectedRoute>
+              <LeaderboardPage />
+            </ProtectedRoute>
+          }
         />
-
-
         {/* Public */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -95,11 +100,12 @@ export default function App() {
         <Route
           path="/quizzes/:id"
           element={
-            <ProtectedRoute>
+            <PlayerRoute>
               <QuizPlayPage />
-            </ProtectedRoute>
+            </PlayerRoute>
           }
         />
+
 
 
         {/* Admin */}
