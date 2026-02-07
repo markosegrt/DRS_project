@@ -13,5 +13,13 @@ class RejectQuizDTO:
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "RejectQuizDTO":
         data = require_object(data, "Body must be a JSON object")
-        reason = require_str(data, "reason", min_len=1)
+
+        # smislen razlog (da ne bude "a" ili prazno)
+        reason = require_str(
+            data,
+            "reason",
+            min_len=5,
+            max_len=300,
+        )
+
         return RejectQuizDTO(reason=reason)
