@@ -40,16 +40,21 @@ export default function QuizPlayPage() {
   }, [quiz]);
 
   const hasAnyChecked = useMemo(() => {
-    return Object.values(answers).some((arr) => Array.isArray(arr) && arr.length > 0);
+    return Object.values(answers).some(
+      (arr) => Array.isArray(arr) && arr.length > 0
+    );
   }, [answers]);
 
   const canStart = useMemo(() => !started && !locked, [started, locked]);
 
-  // submit dugme je dole, ali ga i dalje disable-ujemo ako:
-  // - nije startovao, zaključano, nema attemptId, nema pitanja ili nema nijednog čekiranog
   const canSubmit = useMemo(
-    () => started && !locked && !!attemptId && questions.length > 0 && hasAnyChecked,
-    [started, locked, attemptId, questions.length, hasAnyChecked]
+    () =>
+      started &&
+      !!attemptId &&
+      !locked &&
+      questions.length > 0 &&
+      hasAnyChecked,
+    [started, attemptId, locked, questions.length, hasAnyChecked]
   );
 
   async function loadQuiz() {
@@ -58,7 +63,9 @@ export default function QuizPlayPage() {
     try {
       const res = await http.get(`/quizzes/${id}`);
       setQuiz(res.data);
-      setQuestions(Array.isArray(res.data?.questions) ? res.data.questions : []);
+      setQuestions(
+        Array.isArray(res.data?.questions) ? res.data.questions : []
+      );
     } catch (e) {
       show("error", e?.response?.data?.error || "Ne mogu da učitam kviz.");
     } finally {
@@ -139,7 +146,6 @@ export default function QuizPlayPage() {
         return;
       }
 
-      //  mora biti bar jedan čekiran (ako nije auto-submit zbog isteka vremena)
       if (!auto && !hasAnyChecked) {
         show("error", "Moraš označiti bar jedan odgovor prije predaje.");
         return;
@@ -175,31 +181,27 @@ export default function QuizPlayPage() {
     }
   }
 
- function startPollingForResult() {
-  if (pollRef.current) clearInterval(pollRef.current);
+  function startPollingForResult() {
+    if (pollRef.current) clearInterval(pollRef.current);
 
-  pollRef.current = setInterval(async () => {
-    try {
-      const res = await http.get(`/quizzes/attempts/${attemptId}`);
-      const st = res.data;
+    pollRef.current = setInterval(async () => {
+      try {
+        const res = await http.get(`/quizzes/attempts/${attemptId}`);
+        const st = res.data;
 
-      if (st?.status === "DONE") {
-  clearInterval(pollRef.current);
-  pollRef.current = null;
+        if (st?.status === "DONE") {
+          clearInterval(pollRef.current);
+          pollRef.current = null;
 
-  setProcessing(false);
-  setLocked(true); // može i false, kako želiš, ali bar da bude konzistentno
-  const pts = st.score ?? 0;
-  show("success", "Obrada završena. Rezultat je poslat na email.");
-
-}
-
-    } catch {
-      // ignore
-    }
-  }, 1000);
-}
-
+          setProcessing(false);
+          setLocked(true);
+          show("success", "Obrada završena. Rezultat je poslat na email.");
+        }
+      } catch {
+        // ignore
+      }
+    }, 1000);
+  }
 
   if (loading) return <div style={{ padding: 20 }}>Učitavanje...</div>;
   if (!quiz) return <div style={{ padding: 20 }}>Kviz nije pronađen.</div>;
@@ -208,9 +210,18 @@ export default function QuizPlayPage() {
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card" style={{ width: "100%", maxWidth: 980 }}>
         {/* Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 16,
+            alignItems: "center",
+          }}
+        >
           <div>
-            <h2 className="cardTitle" style={{ marginBottom: 6 }}>{quiz.title || "Quiz"}</h2>
+            <h2 className="cardTitle" style={{ marginBottom: 6 }}>
+              {quiz.title || "Quiz"}
+            </h2>
             <p className="cardSubtitle" style={{ margin: 0 }}>
               {questions.length} pitanja · Trajanje {duration}s
             </p>
@@ -242,7 +253,9 @@ export default function QuizPlayPage() {
                 textAlign: "right",
               }}
             >
-              <div style={{ fontSize: 12, opacity: 0.75 }}>{started ? "Preostalo" : "Trajanje"}</div>
+              <div style={{ fontSize: 12, opacity: 0.75 }}>
+                {started ? "Preostalo" : "Trajanje"}
+              </div>
               <div style={{ fontWeight: 900, fontSize: 18 }}>
                 {started && remaining !== null ? fmt(remaining) : fmt(duration)}
               </div>
@@ -252,7 +265,10 @@ export default function QuizPlayPage() {
 
         {/* Notice (iznad akcija) */}
         {notice.text && (
-          <div style={{ marginTop: 14 }} className={notice.type === "success" ? "successBox" : "errorBox"}>
+          <div
+            style={{ marginTop: 14 }}
+            className={notice.type === "success" ? "successBox" : "errorBox"}
+          >
             {notice.text}
           </div>
         )}
@@ -264,7 +280,7 @@ export default function QuizPlayPage() {
           </button>
 
           <button
-            disabled={!started || locked}
+            disabled={!attemptId || locked}
             onClick={() => {
               setAnswers({});
               show("success", "Odabiri su resetovani.");
@@ -303,8 +319,8 @@ export default function QuizPlayPage() {
         {/* Loadboard */}
         {processing && <LoadBoard />}
 
-        {/* Questions: sakrij dok nije start */}
-        {started ? (
+        {/* Questions: sakrij dok nema attemptId */}
+        {started && attemptId ? (
           <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
             {questions.map((q, qIdx) => (
               <div
@@ -322,7 +338,9 @@ export default function QuizPlayPage() {
 
                 <div style={{ display: "grid", gap: 8 }}>
                   {(q.options || []).map((opt, oIdx) => {
-                    const checked = Array.isArray(answers[qIdx]) && answers[qIdx].includes(oIdx);
+                    const checked =
+                      Array.isArray(answers[qIdx]) && answers[qIdx].includes(oIdx);
+
                     return (
                       <label
                         key={oIdx}
@@ -335,7 +353,9 @@ export default function QuizPlayPage() {
                           border: checked
                             ? "1px solid rgba(124,58,237,0.35)"
                             : "1px solid rgba(0,0,0,0.08)",
-                          background: checked ? "rgba(124,58,237,0.10)" : "rgba(255,255,255,0.65)",
+                          background: checked
+                            ? "rgba(124,58,237,0.10)"
+                            : "rgba(255,255,255,0.65)",
                           cursor: locked ? "not-allowed" : "pointer",
                           opacity: locked ? 0.75 : 1,
                         }}
@@ -367,12 +387,12 @@ export default function QuizPlayPage() {
               opacity: 0.9,
             }}
           >
-            Klikni <b>Start</b> da prikažem pitanja i pokrenem mjerenje vremena.
+            Klikni <b>Start</b> da započneš kviz.
           </div>
         )}
 
-        {/* ✅ SUBMIT NA DNU */}
-        {started && !locked && (
+        {/*  SUBMIT NA DNU */}
+        {started && !!attemptId && !locked && (
           <div style={{ marginTop: 18 }}>
             <button
               className="btnPrimary"

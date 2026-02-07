@@ -17,8 +17,7 @@ class AuthService:
         if User.query.filter_by(email=dto.email).first():
             raise ValueError("Email already registered.")
 
-        #debug
-        print("PW DEBUG:", repr(dto.password), "TYPE:", type(dto.password), "LEN_BYTES:", len(str(dto.password).encode("utf-8")))
+       
 
         u = User(
             first_name=dto.first_name,

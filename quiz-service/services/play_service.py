@@ -1,16 +1,14 @@
 import json
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from multiprocessing import Process
-
-
 
 from models.db import db
 from models.quiz_model import Quiz
 from models.question_model import Question
 from models.attempt_model import Attempt
 from middlewares.error_handler import AppError
-from services.server_callback_service import notify_server_result  # ✅ import
+from services.server_callback_service import notify_server_result  #  import
 
 GRADING_SLEEP = 5  # možeš i iz .env ako hoćeš
 
@@ -78,8 +76,6 @@ def _grade_in_background(attempt_id: str, bearer: str):
 
     app = create_app()
     with app.app_context():
-        ...
-
         a = Attempt.query.filter_by(id=attempt_id).first()
         if not a:
             return
@@ -123,12 +119,31 @@ def submit_attempt(user_id: int, quiz_id: str, attempt_id: str, answers: list, b
     if a.status in ["PROCESSING", "DONE"]:
         raise AppError("Attempt already submitted.", 400)
 
+    #  ENFORCE TRAJANJE NA BACKENDU (CAP elapsed na quiz.duration)
+    qz = Quiz.query.filter_by(id=quiz_id, status="APPROVED").first()
+    if not qz:
+        raise AppError("Quiz not found or not approved.", 404)
+
+    now = datetime.utcnow()
+    a.submitted_at = now
+
+    if a.started_at:
+        try:
+            duration = int(qz.duration or 0)
+        except:
+            duration = 0
+
+        elapsed_real = int((now - a.started_at).total_seconds())
+
+        # Ako je prekoračeno, “seci” submitted_at da elapsed bude max duration
+        if duration > 0 and elapsed_real > duration:
+            a.submitted_at = a.started_at + timedelta(seconds=duration)
+
     a.status = "PROCESSING"
-    a.submitted_at = datetime.utcnow()
     a.answers_json = json.dumps(answers)
     db.session.commit()
 
-    #  asinhrono: pokreni proces i odmah vrati response
+    # asinhrono: pokreni proces i odmah vrati response
     p = Process(target=_grade_in_background, args=(str(a.id), bearer), daemon=True)
     p.start()
 
@@ -155,6 +170,7 @@ def leaderboard(quiz_id: str):
 
     return {"items": items}
 
+
 def get_attempt_status(user_id: int, attempt_id: str):
     a = Attempt.query.filter_by(id=attempt_id, user_id=int(user_id)).first()
     if not a:
@@ -166,4 +182,3 @@ def get_attempt_status(user_id: int, attempt_id: str):
         "score": a.score,
         "elapsedSeconds": a.elapsed_seconds,
     }
-
