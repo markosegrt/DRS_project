@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { http } from "../api/http";
-import { connectSocket } from "../realtime/socket"; // umesto getSocket
-
+import { connectSocket } from "../realtime/socket";
 
 export default function AdminPendingQuizzesPage() {
   const [items, setItems] = useState([]);
@@ -11,6 +10,8 @@ export default function AdminPendingQuizzesPage() {
   const [notice, setNotice] = useState({ type: "", text: "" });
 
   const show = (type, text) => setNotice({ type, text });
+
+  const getId = (q) => q?.id || q?._id || q?.quiz_id;
 
   async function load() {
     setLoading(true);
@@ -32,34 +33,42 @@ export default function AdminPendingQuizzesPage() {
   }, []);
 
   useEffect(() => {
-  const s = connectSocket(); //  garantuje konekciju
+    const s = connectSocket(); // garantuje konekciju
 
-    // kad stigne novi pending kviz → dodaj ga u listu
+    // REST resync na connect/reconnect (source of truth)
+    const onConnect = () => {
+      load();
+    };
+
     const onPending = (quiz) => {
+      const qid = getId(quiz);
+      if (!qid) return;
+
       setItems((prev) => {
-        // zaštita da ne duplira
-        if (prev.some((x) => x.id === quiz.id)) return prev;
+        if (prev.some((x) => getId(x) === qid)) return prev;
         return [quiz, ...prev];
       });
     };
 
-    // kad se kviz odobri ili odbije → više nije pending → ukloni ga
     const removeFromPending = (quiz) => {
-      setItems((prev) => prev.filter((x) => x.id !== quiz.id));
+      const qid = getId(quiz);
+      if (!qid) return;
+
+      setItems((prev) => prev.filter((x) => getId(x) !== qid));
     };
 
+    s.on("connect", onConnect);
     s.on("quiz_pending", onPending);
     s.on("quiz_approved", removeFromPending);
     s.on("quiz_rejected", removeFromPending);
 
-    // cleanup obavezno (da ne gomila listener-e kad se vratiš na stranicu)
     return () => {
+      s.off("connect", onConnect);
       s.off("quiz_pending", onPending);
       s.off("quiz_approved", removeFromPending);
       s.off("quiz_rejected", removeFromPending);
     };
   }, []);
-
 
   const total = useMemo(() => items.length, [items]);
 
@@ -69,6 +78,7 @@ export default function AdminPendingQuizzesPage() {
     try {
       await http.post(`/quizzes/${id}/approve`);
       show("success", "Kviz je odobren.");
+      await load(); //  odmah povuci preostale pending (bez refresh-a)
     } catch (e) {
       show("error", e?.response?.data?.error || "Approve nije uspeo.");
     } finally {
@@ -88,7 +98,7 @@ export default function AdminPendingQuizzesPage() {
     try {
       await http.post(`/quizzes/${id}/reject`, { reason });
       show("success", "Kviz je odbijen.");
-      await load();
+      await load(); 
     } catch (e) {
       show("error", e?.response?.data?.error || "Reject nije uspeo.");
     } finally {
@@ -135,7 +145,7 @@ export default function AdminPendingQuizzesPage() {
         ) : (
           <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
             {items.map((q, idx) => {
-              const id = q.id || q._id || q.quiz_id || String(idx);
+              const id = getId(q) || String(idx);
               const title = q.title || q.name || "Quiz";
               const questionsCount = (q.questions && Array.isArray(q.questions)) ? q.questions.length : null;
               const duration = q.duration ?? q.duration_seconds ?? null;
