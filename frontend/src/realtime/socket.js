@@ -8,20 +8,30 @@ export function getSocket() {
     socket = io(API_BASE_URL, {
       transports: ["polling", "websocket"],
       autoConnect: false,
+
+      //  pojačan reconnect
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 600,
+      reconnectionDelayMax: 3000,
+      timeout: 10000,
     });
+
+    // listener-i SAMO jednom
+    socket.on("connect", () => console.log("[WS] connected", socket.id));
+    socket.on("connect_error", (err) =>
+      console.log("[WS] connect_error", err?.message || err)
+    );
+    socket.on("disconnect", (reason) =>
+      console.log("[WS] disconnected", reason)
+    );
   }
   return socket;
 }
 
 export function connectSocket() {
   const s = getSocket();
-
   console.log("[WS] connectSocket called. connected?", s.connected);
-
-  s.on("connect", () => console.log("[WS] connected", s.id));
-  s.on("connect_error", (err) => console.log("[WS] connect_error", err?.message || err));
-  s.on("disconnect", (reason) => console.log("[WS] disconnected", reason));
-
   if (!s.connected) s.connect();
   return s;
 }
