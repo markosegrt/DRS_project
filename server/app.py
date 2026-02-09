@@ -30,6 +30,19 @@ from routes.admin_routes import build_admin_routes
 from routes.quiz_routes import build_quiz_routes
 from routes.internal_routes import build_internal_routes
 
+import time
+from sqlalchemy import text
+
+def wait_for_db(db, retries=30, delay=2):
+    for i in range(retries):
+        try:
+            db.session.execute(text("SELECT 1"))
+            return True
+        except Exception as e:
+            print(f"[DB WAIT] db_users nije spreman ({i+1}/{retries}) -> {e}")
+            time.sleep(delay)
+    return False
+
 
 def create_app():
     app = Flask(__name__)
@@ -41,7 +54,10 @@ def create_app():
 
     db.init_app(app)
     with app.app_context():
-        db.create_all()  # napravi users + revoked_tokens tabele u drs_db
+        ok = wait_for_db(db, retries=30, delay=2)
+        if not ok:
+            raise RuntimeError("MySQL (db_users) nije spreman nakon čekanja.")
+        db.create_all()
 
     socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
@@ -109,4 +125,4 @@ def create_app():
 
 if __name__ == "__main__":
     app = create_app()
-    app.socketio.run(app, host="0.0.0.0", port=5000, debug=True, use_reloader=False)  # type: ignore[attr-defined]
+    app.socketio.run(app, host="0.0.0.0", port=5000, debug=True, use_reloader=False, allow_unsafe_werkzeug=True)  # type: ignore[attr-defined]

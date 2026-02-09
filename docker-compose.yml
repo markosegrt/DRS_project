@@ -1,0 +1,77 @@
+version: "3.9"
+
+services:
+  db_users:
+    image: mysql:8.0
+    container_name: drs_db_users
+    environment:
+      MYSQL_ROOT_PASSWORD: 1234
+      MYSQL_DATABASE: drs_db
+      MYSQL_ROOT_HOST: "%"
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - users_data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p1234"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  db_quiz:
+    image: mysql:8.0
+    container_name: drs_db_quiz
+    environment:
+      MYSQL_ROOT_PASSWORD: 1234
+      MYSQL_DATABASE: quiz_db
+      MYSQL_ROOT_HOST: "%"
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - quiz_data:/var/lib/mysql
+    ports:
+      - "3308:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p1234"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  server:
+    build: ./server
+    container_name: drs_server
+    env_file:
+      - ./server/.env.docker
+    ports:
+      - "5000:5000"
+    depends_on:
+      db_users:
+        condition: service_healthy
+    restart: unless-stopped
+
+  quiz-service:
+    build: ./quiz-service
+    container_name: drs_quiz_service
+    env_file:
+      - ./quiz-service/.env.docker
+    ports:
+      - "5001:5001"
+    depends_on:
+      db_quiz:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: drs_frontend
+    environment:
+      - VITE_API_BASE_URL=http://localhost:5000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  users_data:
+  quiz_data:

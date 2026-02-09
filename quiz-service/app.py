@@ -14,6 +14,18 @@ from models.quiz_model import Quiz
 from models.question_model import Question
 from models.attempt_model import Attempt
 
+import time
+from sqlalchemy import text
+
+def wait_for_db(db, retries=30, delay=2):
+    for i in range(retries):
+        try:
+            db.session.execute(text("SELECT 1"))
+            return True
+        except Exception as e:
+            print(f"[DB WAIT] MySQL nije spreman ({i+1}/{retries}) -> {e}")
+            time.sleep(delay)
+    return False
 
 def create_app():
     load_dotenv()
@@ -26,7 +38,11 @@ def create_app():
 
     db.init_app(app)
     with app.app_context():
+        ok = wait_for_db(db, retries=30, delay=2)
+        if not ok:
+            raise RuntimeError("MySQL nije spreman nakon čekanja. Provjeri db_quiz servis.")
         db.create_all()
+
     # <<< ORM CONFIG
 
     register_error_handlers(app)
