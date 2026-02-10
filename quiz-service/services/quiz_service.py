@@ -5,7 +5,7 @@ from models.quiz_model import Quiz
 from models.question_model import Question
 from middlewares.error_handler import AppError
 from models.attempt_model import Attempt
-
+from infrastructure.cache import redis_client
 
 
 def quiz_to_dict(q: Quiz):
@@ -131,6 +131,9 @@ def update_quiz(actor_user_id: int, actor_role: str, quiz_id: str, payload: dict
 
     db.session.commit()
     db.session.refresh(q)
+
+    invalidate_leaderboard(quiz_id)
+
     return quiz_to_dict(q)
 
 
@@ -148,5 +151,16 @@ def delete_quiz(actor_user_id: int, actor_role: str, quiz_id: str):
 
     db.session.delete(q)
     db.session.commit()
+
+    invalidate_leaderboard(quiz_id)
+
     return {"message": "Deleted.", "id": quiz_id}
+
+def invalidate_leaderboard(quiz_id: str):
+    try:
+        # Brišemo ključ koji Server koristi za keširanje rang liste
+        redis_client.delete(f"leaderboard:{quiz_id}")
+        print(f"--- REDIS (Quiz-Service): Invalidiran Leaderboard za kviz {quiz_id} ---")
+    except Exception as e:
+        print(f"--- REDIS INVALIDATION ERROR: {e} ---")
 

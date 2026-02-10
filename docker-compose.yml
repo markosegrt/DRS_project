@@ -47,6 +47,8 @@ services:
     depends_on:
       db_users:
         condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
 
   quiz-service:
@@ -59,6 +61,8 @@ services:
     depends_on:
       db_quiz:
         condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
 
   frontend:
@@ -71,6 +75,12 @@ services:
     depends_on:
       - server
     restart: unless-stopped
+
+  redis:
+    image: redis:7
+    container_name: drs_redis
+    ports:
+      - "6379:6379"
 
 volumes:
   users_data:

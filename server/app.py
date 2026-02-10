@@ -30,6 +30,8 @@ from routes.admin_routes import build_admin_routes
 from routes.quiz_routes import build_quiz_routes
 from routes.internal_routes import build_internal_routes
 
+from infrastructure.cache import redis_client
+
 import time
 from sqlalchemy import text
 
@@ -118,6 +120,13 @@ def create_app():
         with db.engine.connect() as conn:
             conn.execute(db.text("SELECT 1"))
         return {"db": "connected"}
+
+    # TEST Redis konekcije (sigurno se izvršava)
+    try:
+        redis_client.ping()
+        print("Redis connected OK")
+    except Exception as e:
+        print("Redis NOT available:", e)
 
     app.socketio = socketio  # type: ignore[attr-defined]
     return app

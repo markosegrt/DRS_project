@@ -17,6 +17,7 @@ passlib = "==1.7.4"
 cryptography = "*"
 simple-websocket = "*"
 reportlab = "*"
+redis = "*"
 
 [dev-packages]
 

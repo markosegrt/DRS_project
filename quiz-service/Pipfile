@@ -11,7 +11,9 @@ pyjwt = "*"
 requests = "*"
 flask-sqlalchemy = "*"
 pymysql = "*"
-
+redis = "*"
 
 [requires]
 python_version = "3.9"
+
+[dev-packages]

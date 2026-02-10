@@ -1,6 +1,8 @@
+import json
 import requests
 from models.user import User
 from utils.pdf_report import build_quiz_report_pdf
+from infrastructure.cache import redis_client
 
 class QuizService:
     """
@@ -137,43 +139,68 @@ class QuizService:
         return r.json()
 
     def leaderboard(self, jwt_token: str, quiz_id: str) -> dict:
-        quiz = self.get_quiz(jwt_token, quiz_id)
-        quiz_title = quiz.get("title") or quiz.get("name") or "Kviz"
+        cache_key = f"leaderboard:{quiz_id}"
+        
+        # 1. ČITANJE IZ REDISA
+        try:
+            cached_data = redis_client.get(cache_key)
+            if cached_data:
+                print(f"--- [REDIS HIT] Vraćam rang listu za {quiz_id} ---")
+                return json.loads(cached_data)
+        except Exception as e:
+            print(f"--- [REDIS ERROR] Greška pri čitanju: {e} ---")
 
-        r = requests.get(
-            f"{self.base_url}/play/quizzes/{quiz_id}/leaderboard",
-            headers={"Authorization": f"Bearer {jwt_token}"},
-            timeout=10,
-        )
-        r.raise_for_status()
-        resp = r.json() or {}
+        # 2. DOVLAČENJE PODATAKA (Baza/Servis)
+        try:
+            quiz = self.get_quiz(jwt_token, quiz_id)
+            quiz_title = quiz.get("title") or quiz.get("name") or "Kviz"
 
-        items = resp.get("items", [])
+            r = requests.get(
+                f"{self.base_url}/play/quizzes/{quiz_id}/leaderboard",
+                headers={"Authorization": f"Bearer {jwt_token}"},
+                timeout=10,
+            )
+            r.raise_for_status()
+            resp = r.json() or {}
+            items = resp.get("items", [])
+        except Exception as e:
+            print(f"--- [ERROR] Ne mogu da dovučem podatke sa Quiz-Servisa: {e} ---")
+            return {"error": "Quiz service unavailable"}
+
+        # 3. ENRICHMENT (Spajanje sa korisnicima)
         enriched = []
-
         for idx, item in enumerate(items, start=1):
             user = User.query.get(item.get("userId"))
-            if not user:
-                continue
+            if user:
+                enriched.append({
+                    "rank": idx,
+                    "points": item.get("points", 0),
+                    "timeSpent": item.get("timeSpent"),
+                    "user": {
+                        "id": user.id,
+                        "email": user.email,
+                        "displayName": f"{user.first_name} {user.last_name}".strip()
+                    }
+                })
 
-            enriched.append({
-                "rank": idx,
-                "points": item.get("points", 0),
-                "timeSpent": item.get("timeSpent"),
-                "user": {
-                    "id": user.id,
-                    "email": user.email,
-                    "firstName": user.first_name,
-                    "lastName": user.last_name,
-                    "displayName": f"{user.first_name} {user.last_name}".strip()
-                }
-            })
-
-        return {
+        result = {
             "quizId": quiz_id,
             "quizTitle": quiz_title,
             "items": enriched
         }
+
+        # 4. UPIS U REDIS (Samo ako imamo podatke!)
+        if enriched:
+            try:
+                redis_client.setex(cache_key, 60, json.dumps(result))
+                print(f"--- [REDIS UPIS] Sačuvano u keš za {quiz_id} ---")
+            except Exception as e:
+                print(f"--- [REDIS ERROR] Greška pri upisu: {e} ---")
+        else:
+            print("--- [DEBUG] Rang lista je prazna, preskačem keširanje ---")
+
+        return result
+        
 
     def attempt_status(self, jwt_token: str, attempt_id: str) -> dict:
         r = requests.get(

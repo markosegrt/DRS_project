@@ -9,6 +9,7 @@ from models.question_model import Question
 from models.attempt_model import Attempt
 from middlewares.error_handler import AppError
 from services.server_callback_service import notify_server_result  #  import
+from services.quiz_service import invalidate_leaderboard
 
 GRADING_SLEEP = 5  # možeš i iz .env ako hoćeš
 
@@ -96,6 +97,8 @@ def _grade_in_background(attempt_id: str, bearer: str):
         a.elapsed_seconds = elapsed
         a.status = "DONE"
         db.session.commit()
+
+        invalidate_leaderboard(a.quiz_id)
 
         # callback serveru da on pošalje mail igraču
         q = Quiz.query.filter_by(id=a.quiz_id).first()

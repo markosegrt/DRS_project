@@ -14,6 +14,8 @@ from models.quiz_model import Quiz
 from models.question_model import Question
 from models.attempt_model import Attempt
 
+from infrastructure.cache import redis_client
+
 import time
 from sqlalchemy import text
 
@@ -60,6 +62,12 @@ def create_app():
     app.register_blueprint(quiz_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(play_bp)
+
+    try:
+        redis_client.ping()
+        print("Redis connected OK")
+    except Exception as e:
+        print("Redis NOT available:", e)   
 
     return app
 
