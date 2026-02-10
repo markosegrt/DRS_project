@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { http } from "../api/http";
 
-/**  podrži i slučaj kad backend vrati options kao stringove */
+/** podrži i slučaj kad backend vrati options kao stringove */
 function normAnswer(a, fallbackCorrect = false) {
   if (typeof a === "string") {
     return { text: a, correct: Boolean(fallbackCorrect) };
@@ -28,13 +28,13 @@ function normQuestion(q) {
 
   const answersArr = Array.isArray(rawAnswers) ? rawAnswers : [];
 
-  // ako backend šalje correctIndex/correctIndexes
   const correctIndex =
     Number.isFinite(q?.correctIndex) ? q.correctIndex : q?.correct_index;
 
   const correctIndexes =
     Array.isArray(q?.correctIndexes) ? q.correctIndexes : q?.correct_indexes;
 
+  // IZMENA: Uklonjen while (answers.length < 4) koji je forsirao prazna polja
   let answers = answersArr.map((a, idx) => {
     const isCorrect =
       (Number.isFinite(correctIndex) && idx === correctIndex) ||
@@ -42,12 +42,7 @@ function normQuestion(q) {
     return normAnswer(a, isCorrect);
   });
 
-  // garantuj bar 4 odgovora
-  while (answers.length < 4) {
-    answers.push({ text: "", correct: answers.length === 0 });
-  }
-
-  // garantuj da bar jedan bude tačan
+  // Garantuj bar jedan tačan ako ih nema
   if (!answers.some((x) => x.correct) && answers.length > 0) {
     answers[0].correct = true;
   }
@@ -83,9 +78,6 @@ export default function EditQuizPage() {
   const [duration, setDuration] = useState(60);
   const [questions, setQuestions] = useState([]);
 
-  // =========================
-  // LOAD EXISTING QUIZ
-  // =========================
   useEffect(() => {
     async function loadQuiz() {
       try {
@@ -108,9 +100,6 @@ export default function EditQuizPage() {
     loadQuiz();
   }, [id]);
 
-  // =========================
-  // HELPERS
-  // =========================
   const updateQuestionText = (qi, value) => {
     setQuestions((prev) => {
       const copy = [...prev];
@@ -142,7 +131,6 @@ export default function EditQuizPage() {
     });
   };
 
-  //  PROMENA: umesto radio (jedan tačan) -> checkbox toggle (više tačnih)
   const toggleCorrect = (qi, ai) => {
     setQuestions((prev) => {
       const copy = [...prev];
@@ -154,13 +142,38 @@ export default function EditQuizPage() {
         correct: !Boolean(answers[ai]?.correct),
       };
 
-      // (opciono) ako nećeš da dozvoliš da ostane 0 tačnih, možeš ovo:
-      // if (!answers.some((x) => x?.correct)) answers[0] = { ...(answers[0] ?? {}), correct: true };
-
       copy[qi] = { ...q, answers };
       return copy;
     });
   };
+
+  // LOGIKA ZA DODAVANJE ODGOVORA (sigurnija verzija)
+    const addAnswer = (qi) => {
+      setQuestions((prev) => {
+        return prev.map((q, index) => {
+          if (index !== qi) return q;
+          return {
+            ...q,
+            answers: [...q.answers, { text: "", correct: false }]
+          };
+        });
+      });
+    };
+
+    // LOGIKA ZA BRISANJE ODGOVORA (fiksiran problem sa brisanjem svega ispod)
+    const removeAnswer = (qi, ai) => {
+      setQuestions((prev) => {
+        return prev.map((q, qIndex) => {
+          if (qIndex !== qi) return q;
+          // Filtriramo odgovore tako da izbacimo samo onaj sa indexom ai
+          const newAnswers = q.answers.filter((_, aIndex) => aIndex !== ai);
+          return {
+            ...q,
+            answers: newAnswers
+          };
+        });
+      });
+    };
 
   const addQuestion = () => {
     setQuestions((prev) => [
@@ -170,8 +183,6 @@ export default function EditQuizPage() {
         points: 1,
         answers: [
           { text: "", correct: true },
-          { text: "", correct: false },
-          { text: "", correct: false },
           { text: "", correct: false },
         ],
       },
@@ -186,9 +197,6 @@ export default function EditQuizPage() {
     });
   };
 
-  // =========================
-  // SAVE (PUT)DTO for quiz-service
-  // =========================
   async function handleSave(e) {
     e.preventDefault();
 
@@ -206,7 +214,6 @@ export default function EditQuizPage() {
             .map((a, idx) => (a?.correct ? idx : null))
             .filter((x) => x !== null);
 
-          // bar jedan tačan mora postojati
           if (!correctIndexes.length) correctIndexes = [0];
 
           return {
@@ -221,12 +228,7 @@ export default function EditQuizPage() {
       await http.put(`/quizzes/${id}`, payload);
       navigate("/quizzes");
     } catch (e) {
-      console.log("UPDATE ERROR:", e?.response?.status, e?.response?.data);
-      setError(
-        e?.response?.data?.error ||
-          e?.response?.data?.message ||
-          "Izmena kviza nije uspela."
-      );
+      setError(e?.response?.data?.error || e?.response?.data?.message || "Izmena kviza nije uspela.");
     } finally {
       setSaving(false);
     }
@@ -306,9 +308,9 @@ export default function EditQuizPage() {
             </div>
 
             <div style={{ marginTop: 12 }}>
+              <label className="label">Odgovori</label>
               {(q?.answers ?? []).map((a, ai) => (
                 <div key={ai} style={styles.answerRow}>
-                  {/*  PROMENA: radio -> checkbox */}
                   <input
                     type="checkbox"
                     checked={Boolean(a?.correct)}
@@ -321,8 +323,25 @@ export default function EditQuizPage() {
                     onChange={(e) => updateAnswerText(qi, ai, e.target.value)}
                     required
                   />
+                  {/* DUGME ZA BRISANJE ODGOVORA */}
+                  <button 
+                    type="button" 
+                    onClick={() => removeAnswer(qi, ai)}
+                    style={{ border: 'none', background: 'none', color: 'red', cursor: 'pointer', fontSize: '18px' }}
+                  >
+                    ×
+                  </button>
                 </div>
               ))}
+              {/* DUGME ZA DODAVANJE ODGOVORA */}
+              <button 
+                type="button" 
+                className="btnGhost" 
+                style={{ marginTop: '8px', fontSize: '12px' }}
+                onClick={() => addAnswer(qi)}
+              >
+                + Dodaj odgovor
+              </button>
             </div>
           </div>
         ))}
