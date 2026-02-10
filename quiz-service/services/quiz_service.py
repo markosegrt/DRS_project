@@ -62,17 +62,25 @@ def list_approved_quizzes():
 
 
 def get_quiz_safe_for_play(quiz_id: str):
-    q = Quiz.query.filter_by(id=quiz_id, status="APPROVED").first()
+    # UKLONJEN status="APPROVED" kako bi Admin mogao da učita PENDING kvizove za pregled
+    q = Quiz.query.filter_by(id=quiz_id).first()
+    
     if not q:
-        raise AppError("Quiz not found or not approved.", 404)
+        raise AppError("Kviz nije pronađen.", 404)
 
-    # za igranje NE vraćamo correctIndexes
+    # Vraćamo punu strukturu uključujući correctIndexes jer admin ovo koristi za PREVIEW
     return {
         "id": q.id,
         "title": q.title,
         "duration": q.duration,
+        "status": q.status,
         "questions": [
-            {"text": qq.text, "options": json.loads(qq.options_json), "points": qq.points}
+            {
+                "text": qq.text, 
+                "options": json.loads(qq.options_json), 
+                "points": qq.points,
+                "correctIndexes": json.loads(qq.correct_indexes_json)  # Admin ovo želi da vidi
+            }
             for qq in q.questions
         ],
     }

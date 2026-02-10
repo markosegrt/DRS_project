@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { http } from "../api/http";
 import { connectSocket } from "../realtime/socket";
+import AdminQuizConfirmModal from "../components/AdminQuizConfirmModal";
 
 export default function AdminPendingQuizzesPage() {
   const [items, setItems] = useState([]);
@@ -8,6 +9,9 @@ export default function AdminPendingQuizzesPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [notice, setNotice] = useState({ type: "", text: "" });
+
+  // Stanje za modal
+  const [previewQuiz, setPreviewQuiz] = useState(null);
 
   const show = (type, text) => setNotice({ type, text });
 
@@ -33,9 +37,8 @@ export default function AdminPendingQuizzesPage() {
   }, []);
 
   useEffect(() => {
-    const s = connectSocket(); // garantuje konekciju
+    const s = connectSocket();
 
-    // REST resync na connect/reconnect (source of truth)
     const onConnect = () => {
       load();
     };
@@ -53,7 +56,6 @@ export default function AdminPendingQuizzesPage() {
     const removeFromPending = (quiz) => {
       const qid = getId(quiz);
       if (!qid) return;
-
       setItems((prev) => prev.filter((x) => getId(x) !== qid));
     };
 
@@ -78,7 +80,7 @@ export default function AdminPendingQuizzesPage() {
     try {
       await http.post(`/quizzes/${id}/approve`);
       show("success", "Kviz je odobren.");
-      await load(); //  odmah povuci preostale pending (bez refresh-a)
+      await load();
     } catch (e) {
       show("error", e?.response?.data?.error || "Approve nije uspeo.");
     } finally {
@@ -98,7 +100,7 @@ export default function AdminPendingQuizzesPage() {
     try {
       await http.post(`/quizzes/${id}/reject`, { reason });
       show("success", "Kviz je odbijen.");
-      await load(); 
+      await load();
     } catch (e) {
       show("error", e?.response?.data?.error || "Reject nije uspeo.");
     } finally {
@@ -108,6 +110,17 @@ export default function AdminPendingQuizzesPage() {
 
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
+      {/* MODAL KOMPONENTA - Iskače preko celog ekrana */}
+      <AdminQuizConfirmModal 
+        quiz={previewQuiz} 
+        onClose={() => setPreviewQuiz(null)} 
+        onConfirm={() => {
+          approve(getId(previewQuiz));
+          setPreviewQuiz(null);
+        }}
+        loading={busyId === getId(previewQuiz)}
+      />
+
       <div className="card" style={{ width: "100%", maxWidth: 980 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
           <div>
@@ -170,17 +183,39 @@ export default function AdminPendingQuizzesPage() {
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        padding: "6px 10px",
-                        borderRadius: 999,
-                        background: "rgba(124,58,237,0.12)",
-                        border: "1px solid rgba(124,58,237,0.2)",
-                        fontWeight: 700,
-                        fontSize: 12,
-                      }}
-                    >
-                      PENDING
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      {/* DODATO: Dugme za pregled usklađeno sa tvojim stilom */}
+                      <button 
+                        className="btnGhost" 
+                        onClick={async () => {
+                          setBusyId(id);
+                          try {
+                            const res = await http.get(`/quizzes/${id}`);
+                            setPreviewQuiz(res.data);
+                          } catch (e) {
+                            show("error", "Ne mogu da učitam pitanja.");
+                          } finally {
+                            setBusyId(null);
+                          }
+                        }}
+                        style={{ fontSize: 12, padding: "6px 12px", height: "auto" }}
+                        disabled={busyId === id}
+                      >
+                        {busyId === id ? "..." : "👁 Pregled"}
+                      </button>
+
+                      <div
+                        style={{
+                          padding: "6px 10px",
+                          borderRadius: 999,
+                          background: "rgba(124,58,237,0.12)",
+                          border: "1px solid rgba(124,58,237,0.2)",
+                          fontWeight: 700,
+                          fontSize: 12,
+                        }}
+                      >
+                        PENDING
+                      </div>
                     </div>
                   </div>
 
