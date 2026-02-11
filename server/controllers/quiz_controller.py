@@ -49,3 +49,8 @@ class QuizController:
     def report_pdf_and_email(self, quiz_id: str):
         result = self.quiz_service.send_report(jwt_token=g.token,role=g.role,user_id=g.user_id,quiz_id=quiz_id,)
         return jsonify(result), 200
+
+    def my_quizzes(self):
+        status = request.args.get("status")
+        return jsonify(self.quiz_service.my_quizzes(g.token, g.role, status)), 200
+

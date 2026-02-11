@@ -111,9 +111,9 @@ export default function AdminPendingQuizzesPage() {
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
       {/* MODAL KOMPONENTA - Iskače preko celog ekrana */}
-      <AdminQuizConfirmModal 
-        quiz={previewQuiz} 
-        onClose={() => setPreviewQuiz(null)} 
+      <AdminQuizConfirmModal
+        quiz={previewQuiz}
+        onClose={() => setPreviewQuiz(null)}
         onConfirm={() => {
           approve(getId(previewQuiz));
           setPreviewQuiz(null);
@@ -160,7 +160,7 @@ export default function AdminPendingQuizzesPage() {
             {items.map((q, idx) => {
               const id = getId(q) || String(idx);
               const title = q.title || q.name || "Quiz";
-              const questionsCount = (q.questions && Array.isArray(q.questions)) ? q.questions.length : null;
+              const questionsCount = q.questionsCount ?? (Array.isArray(q.questions) ? q.questions.length : null);
               const duration = q.duration ?? q.duration_seconds ?? null;
 
               return (
@@ -177,16 +177,14 @@ export default function AdminPendingQuizzesPage() {
                     <div>
                       <div style={{ fontWeight: 800, fontSize: 16 }}>{title}</div>
                       <div style={{ fontSize: 13, opacity: 0.8, marginTop: 6 }}>
-                        ID: <span style={{ fontFamily: "monospace" }}>{id}</span>
                         {duration !== null ? <> · ⏱ {duration}s</> : null}
-                        {questionsCount !== null ? <> · ❓ {questionsCount} pitanja</> : null}
                       </div>
                     </div>
 
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       {/* DODATO: Dugme za pregled usklađeno sa tvojim stilom */}
-                      <button 
-                        className="btnGhost" 
+                      <button
+                        className="btnGhost"
                         onClick={async () => {
                           setBusyId(id);
                           try {

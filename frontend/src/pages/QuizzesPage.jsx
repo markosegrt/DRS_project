@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { http } from "../api/http";
+import { connectSocket } from "../realtime/socket";
 
 export default function QuizzesPage() {
   const [items, setItems] = useState([]);
@@ -48,7 +49,7 @@ export default function QuizzesPage() {
     } catch (e) {
       setErr(
         e?.response?.data?.error ||
-          "Ne mogu kreirati/poslati PDF izvještaj."
+        "Ne mogu kreirati/poslati PDF izvještaj."
       );
     }
   }
@@ -57,6 +58,60 @@ export default function QuizzesPage() {
     fetchQuizzes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey]);
+
+  useEffect(() => {
+    const s = connectSocket();
+
+    const getId = (q) => q?.id || q?._id || q?.quiz_id;
+
+    const upsert = (quiz) => {
+      const id = getId(quiz);
+      if (!id) return;
+
+      // Ako event nosi status, ubacujemo samo APPROVED u ovu listu
+      const st = quiz?.status || quiz?.state;
+      if (st && st !== "APPROVED") return;
+
+      setItems((prev) => {
+        const filtered = prev.filter((x) => getId(x) !== id);
+        return [quiz, ...filtered];
+      });
+    };
+
+    const remove = (quiz) => {
+      const id = getId(quiz);
+      if (!id) return;
+      setItems((prev) => prev.filter((x) => getId(x) !== id));
+    };
+
+    //kad admin approve uradi
+    s.on("quiz_approved", upsert);
+
+    //ako se nešto odbije ili vrati na pending, ukloni iz approved liste (da ne ostane “staro”)
+    s.on("quiz_rejected", remove);
+    s.on("quiz_pending", remove);
+
+    return () => {
+      s.off("quiz_approved", upsert);
+      s.off("quiz_rejected", remove);
+      s.off("quiz_pending", remove);
+    };
+  }, []);
+
+  useEffect(() => {
+    const s = connectSocket();
+
+    const onApproved = () => {
+      setRefreshKey((x) => x + 1);
+    };
+
+    s.on("quiz_approved", onApproved);
+
+    return () => {
+      s.off("quiz_approved", onApproved);
+    };
+  }, []);
+
 
   const normalized = useMemo(() => {
     return items.map((q) => {

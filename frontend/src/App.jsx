@@ -24,7 +24,7 @@ import LeaderboardPage from "./pages/LeaderboardPage";
 
 import PlayerRoute from "./auth/PlayerRoute";
 
-
+import ModeratorRejectedQuizzesPage from "./pages/ModeratorRejectedQuizzesPage";
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -57,6 +57,16 @@ export default function App() {
             </ModeratorRoute>
           }
         />
+
+        <Route
+          path="/moderator/quizzes/rejected"
+          element={
+            <ModeratorRoute>
+              <ModeratorRejectedQuizzesPage />
+            </ModeratorRoute>
+          }
+        />
+
 
         <Route
           path="/admin/quizzes"

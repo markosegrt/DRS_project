@@ -104,7 +104,16 @@ class QuizService:
             timeout=10,
         )
         r.raise_for_status()
-        return r.json()
+        updated = r.json()
+
+        # ako je moderator editovao (rejected -> edit), quiz-service ga vraća na PENDING.
+        try:
+            if updated.get("status") == "PENDING":
+                self.socketio.emit("quiz_pending", updated)
+        except Exception as e:
+            print("[WS] emit quiz_pending failed:", e)
+
+        return updated
 
     # DELETE kviza (MODERATOR/ADMIN)
     def delete_quiz(self, jwt_token: str, role: str, quiz_id: str) -> dict:
@@ -250,3 +259,21 @@ class QuizService:
         )
 
         return {"ok": True, "sentTo": admin.email, "quizId": quiz_id}
+
+    def my_quizzes(self, jwt_token: str, role: str, status: str = None) -> dict:
+        if role != "MODERATOR":
+            raise PermissionError("Only moderator can view own quizzes.")
+
+        params = {}
+        if status:
+            params["status"] = status
+
+        r = requests.get(
+            f"{self.base_url}/quizzes/mine",
+            params=params,
+            headers={"Authorization": f"Bearer {jwt_token}"},
+            timeout=10,
+        )
+        r.raise_for_status()
+        return r.json()
+

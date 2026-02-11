@@ -17,6 +17,7 @@ def quiz_to_dict(q: Quiz):
         "status": q.status,
         "rejectReason": q.reject_reason,
         "createdAt": q.created_at.isoformat() if q.created_at else None,
+        "questionsCount": len(q.questions) if q.questions else 0,
         "questions": [
             {
                 "text": qq.text,
@@ -171,4 +172,11 @@ def invalidate_leaderboard(quiz_id: str):
         print(f"--- REDIS (Quiz-Service): Invalidiran Leaderboard za kviz {quiz_id} ---")
     except Exception as e:
         print(f"--- REDIS INVALIDATION ERROR: {e} ---")
+
+def list_my_quizzes(author_id: int, status: str = None):
+    q = Quiz.query.filter_by(author_id=int(author_id))
+    if status:
+        q = q.filter_by(status=status)
+    qs = q.order_by(Quiz.created_at.desc()).all()
+    return [quiz_to_dict(x) for x in qs]
 

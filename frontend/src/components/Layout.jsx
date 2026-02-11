@@ -87,6 +87,19 @@ export default function Layout({ children }) {
                 </Link>
               )}
 
+              {user.role === "MODERATOR" && (
+                <Link
+                  style={{
+                    ...styles.link,
+                    ...(isActive("/moderator/quizzes/rejected") ? styles.active : {}),
+                  }}
+                  to="/moderator/quizzes/rejected"
+                >
+                  Rejected quizzes
+                </Link>
+              )}
+
+
               {/* SVI */}
               <Link style={{ ...styles.link, ...(isActive("/me") ? styles.active : {}) }} to="/me">
                 My profile

@@ -59,6 +59,14 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
         methods=["GET"],
     )
 
+    # MODERATOR: own quizzes (filter by status, e.g. REJECTED)
+    bp.add_url_rule(
+        "/mine",
+        endpoint="my_quizzes",
+        view_func=require_auth(require_role("MODERATOR")(quiz_controller.my_quizzes)),
+        methods=["GET"],
+    )
+
     bp.add_url_rule(
         "/<quiz_id>/approve",
         endpoint="approve_quiz",

@@ -7,9 +7,10 @@ from services.quiz_service import (
     list_approved_quizzes,
     get_quiz_safe_for_play,
     list_pending_quizzes,
+    list_my_quizzes,
     approve_quiz,
     reject_quiz,
-     update_quiz,
+    update_quiz,
     delete_quiz,
 )
 
@@ -42,3 +43,8 @@ def approve(quiz_id: str):
 def reject(quiz_id: str):
     dto = RejectQuizDTO.from_json(request.json or {})
     return reject_quiz(quiz_id, dto.reason)
+
+def mine():
+    status = request.args.get("status")  # npr. REJECTED
+    return {"items": list_my_quizzes(g.user_id, status)}
+

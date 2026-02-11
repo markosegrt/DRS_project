@@ -16,6 +16,12 @@ def create_quiz():
 def list_quizzes():
     return quiz_controller.list_approved()
 
+@quiz_bp.get("/quizzes/mine")
+@require_auth
+@require_roles("MODERATOR")
+def my_quizzes():
+    return quiz_controller.mine()
+
 @quiz_bp.get("/quizzes/<quiz_id>")
 @require_auth
 def get_quiz(quiz_id):
@@ -27,6 +33,7 @@ def get_quiz(quiz_id):
 @require_roles("MODERATOR", "ADMIN")
 def update_quiz(quiz_id):
     return quiz_controller.update(quiz_id)
+    
 #DELETE
 @quiz_bp.delete("/quizzes/<quiz_id>")
 @require_auth
