@@ -92,7 +92,7 @@ export default function CreateQuizPage() {
     setNotice({ type: "", text: "" });
   };
 
-  // ---------- VALIDACIJA ----------
+  
   const validation = useMemo(() => {
     const errors = [];
 
@@ -121,7 +121,7 @@ export default function CreateQuizPage() {
     return errors;
   }, [title, duration, questions]);
 
-  // ---------- PAYLOAD ----------
+  
   const payload = useMemo(() => {
     return {
       title: title.trim(),
@@ -152,7 +152,7 @@ export default function CreateQuizPage() {
 
       show("success", "Kviz je poslat na odobravanje.");
 
-      // reset
+      
       setTitle("");
       setDuration(60);
       setQuestions([emptyQuestion()]);
@@ -172,7 +172,7 @@ export default function CreateQuizPage() {
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
       <div className="card" style={{ width: "100%", maxWidth: 980 }}>
-        {/* Header */}
+       
         <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
           <div>
             <h2 className="cardTitle" style={{ marginBottom: 6 }}>Create quiz</h2>
@@ -199,7 +199,7 @@ export default function CreateQuizPage() {
           </div>
         </div>
 
-        {/* Top fields */}
+        
         <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
           <div className="row2">
             <div className="field">
@@ -224,13 +224,13 @@ export default function CreateQuizPage() {
             </div>
           </div>
 
-          {/* Questions header */}
+        
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
             <div style={{ fontWeight: 900 }}>Questions</div>
             <button type="button" className="btnGhost" onClick={addQuestion}>+ Add question</button>
           </div>
 
-          {/* Questions list */}
+         
           <div style={{ display: "grid", gap: 12 }}>
             {questions.map((q, qi) => (
               <div
@@ -314,7 +314,7 @@ export default function CreateQuizPage() {
             ))}
           </div>
 
-          {/* ✅ Notice directly above submit button */}
+         
           {notice.text && (
             <div
               className={notice.type === "success" ? "successBox" : "errorBox"}

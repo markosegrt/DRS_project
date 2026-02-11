@@ -12,7 +12,7 @@ from utils.validators import (
     require_int_list,
 )
 
-# granice (praktične)
+#granice
 MAX_TITLE_LEN = 120
 MAX_DURATION_SEC = 3600
 MAX_QUESTIONS = 50

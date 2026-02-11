@@ -97,7 +97,7 @@ def build_quiz_routes(quiz_controller, require_auth, require_role):
         methods=["DELETE"],
     )
 
-    # Attempt status (ulogovan) - može ostati ovako
+    # Attempt status (ulogovan) 
     bp.add_url_rule(
         "/attempts/<attempt_id>",
         endpoint="attempt_status",

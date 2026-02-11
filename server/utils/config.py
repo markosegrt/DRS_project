@@ -20,13 +20,13 @@ class Config:
     MAIL_MODE = os.getenv("MAIL_MODE", "console")
     MAIL_FROM = os.getenv("MAIL_FROM", "no-reply@quiz.local")
 
-        # SMTP settings (used when MAIL_MODE=smtp)
+      
     SMTP_HOST = os.getenv("SMTP_HOST", "")
     SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USER = os.getenv("SMTP_USER", "")
     SMTP_PASS = os.getenv("SMTP_PASS", "")
-    SMTP_TLS = os.getenv("SMTP_TLS", "1") == "1"  # STARTTLS
-    SMTP_SSL = os.getenv("SMTP_SSL", "0") == "1"  # SMTPS (usually 465)
+    SMTP_TLS = os.getenv("SMTP_TLS", "1") == "1"  
+    SMTP_SSL = os.getenv("SMTP_SSL", "0") == "1"  
 
 
     if not DB_URL:

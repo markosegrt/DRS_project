@@ -12,7 +12,7 @@ def _fmt_time_seconds(sec) -> str:
         s = int(sec)
         if s < 0:
             return "-"
-        # bez zagrada i duplih prikaza, samo čisto
+        
         if s >= 60:
             m = s // 60
             r = s % 60

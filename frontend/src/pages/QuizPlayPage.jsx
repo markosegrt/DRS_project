@@ -17,7 +17,7 @@ export default function QuizPlayPage() {
   const [quiz, setQuiz] = useState(null);
   const [questions, setQuestions] = useState([]);
 
-  // { [questionIndex]: number[] }
+ 
   const [answers, setAnswers] = useState({});
 
   const [loading, setLoading] = useState(true);
@@ -86,7 +86,7 @@ export default function QuizPlayPage() {
       stopTimer();
       if (pollRef.current) clearInterval(pollRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    
   }, [id]);
 
   async function startQuiz() {
@@ -127,7 +127,7 @@ export default function QuizPlayPage() {
     }
   }
 
-  // MULTI-SELECT
+  
   function choose(qIdx, optIdx) {
     setAnswers((p) => {
       const prev = Array.isArray(p[qIdx]) ? p[qIdx] : [];
@@ -198,7 +198,7 @@ export default function QuizPlayPage() {
           show("success", "Obrada završena. Rezultat je poslat na email.");
         }
       } catch {
-        // ignore
+       
       }
     }, 1000);
   }
@@ -263,7 +263,7 @@ export default function QuizPlayPage() {
           </div>
         </div>
 
-        {/* Notice (iznad akcija) */}
+        
         {notice.text && (
           <div
             style={{ marginTop: 14 }}
@@ -273,7 +273,7 @@ export default function QuizPlayPage() {
           </div>
         )}
 
-        {/* Actions (gore) */}
+       
         <div style={{ marginTop: 18, display: "flex", gap: 12, flexWrap: "wrap" }}>
           <button className="btnPrimary" disabled={!canStart} onClick={startQuiz}>
             Start
@@ -316,10 +316,10 @@ export default function QuizPlayPage() {
           )}
         </div>
 
-        {/* Loadboard */}
+        
         {processing && <LoadBoard />}
 
-        {/* Questions: sakrij dok nema attemptId */}
+        
         {started && attemptId ? (
           <div style={{ marginTop: 18, display: "grid", gap: 14 }}>
             {questions.map((q, qIdx) => (
@@ -391,7 +391,7 @@ export default function QuizPlayPage() {
           </div>
         )}
 
-        {/*  SUBMIT NA DNU */}
+       
         {started && !!attemptId && !locked && (
           <div style={{ marginTop: 18 }}>
             <button

@@ -14,7 +14,7 @@ class RejectQuizDTO:
     def from_json(data: Dict[str, Any]) -> "RejectQuizDTO":
         data = require_object(data, "Body must be a JSON object")
 
-        # smislen razlog (da ne bude "a" ili prazno)
+        # (da ne bude "a" ili prazno)
         reason = require_str(
             data,
             "reason",

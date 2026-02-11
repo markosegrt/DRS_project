@@ -26,21 +26,18 @@ class UserService:
         u.street = dto.street
         u.street_number = dto.street_number
 
-        # ✅ Avatar se više NE menja kroz update_me (nema avatar_url)
-        # Avatar se menja preko posebnih endpointa:
-        # POST /users/me/avatar  (multipart)
-        # DELETE /users/me/avatar
+       
 
         db.session.commit()
         return self._public(u)
 
-    # ✅ SET avatar (BLOB)
+    # (BLOB)
     def set_my_avatar(self, user_id: int, blob: bytes, mime: str) -> dict:
         u = User.query.get(user_id)
         if not u:
             raise ValueError("User not found.")
 
-        # Ako želiš ograničenje uloga:
+       
         if u.role not in ("IGRAC", "MODERATOR", "ADMIN"):
             raise ValueError("Only authenticated users can change profile image.")
 
@@ -49,7 +46,7 @@ class UserService:
         db.session.commit()
         return self._public(u)
 
-    # ✅ DELETE avatar
+    
     def delete_my_avatar(self, user_id: int) -> dict:
         u = User.query.get(user_id)
         if not u:
@@ -82,7 +79,7 @@ class UserService:
         u.role = dto.role
         db.session.commit()
 
-        # Spec: after promotion to MODERATOR, user receives an email.
+       
         if old != u.role and u.role == "MODERATOR":
             self.mailer.send(
                 to=u.email,
@@ -109,7 +106,7 @@ class UserService:
             "street": u.street,
             "street_number": u.street_number,
 
-            # ✅ umesto avatar_url
+            
             "has_avatar": True if getattr(u, "avatar_blob", None) else False,
 
             "role": u.role,

@@ -10,7 +10,7 @@ export default function AdminPendingQuizzesPage() {
   const [busyId, setBusyId] = useState(null);
   const [notice, setNotice] = useState({ type: "", text: "" });
 
-  // Stanje za modal
+ 
   const [previewQuiz, setPreviewQuiz] = useState(null);
 
   const show = (type, text) => setNotice({ type, text });
@@ -110,7 +110,7 @@ export default function AdminPendingQuizzesPage() {
 
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
-      {/* MODAL KOMPONENTA - Iskače preko celog ekrana */}
+      {/* MODAL KOMPONENTA*/}
       <AdminQuizConfirmModal
         quiz={previewQuiz}
         onClose={() => setPreviewQuiz(null)}
@@ -182,7 +182,7 @@ export default function AdminPendingQuizzesPage() {
                     </div>
 
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      {/* DODATO: Dugme za pregled usklađeno sa tvojim stilom */}
+                      
                       <button
                         className="btnGhost"
                         onClick={async () => {

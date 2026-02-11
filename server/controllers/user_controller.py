@@ -32,10 +32,10 @@ class UserController:
         return jsonify(self.user_service.delete_my_avatar(g.user_id)), 200
 
     def get_avatar(self, user_id: int):
-        # koristi postojeći get_me da nađe user
+        
         data = self.user_service.get_me(user_id)
 
-        # moraš direktno iz DB-a da uzmeš blob:
+        
         from models.user import User
         u = User.query.get(user_id)
         if not u or not u.avatar_blob:

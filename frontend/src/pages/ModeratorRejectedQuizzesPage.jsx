@@ -38,12 +38,12 @@ export default function ModeratorRejectedQuizzesPage() {
         load();
 
         const s = connectSocket();
-        // ✅ Kad dođe socket event, samo reload liste (REST vraća puni objekt)
+        
         const onRejected = () => {
             load();
         };
 
-        // ✅ Ako se vrati na PENDING (npr. moderator edituje), samo reload da nestane iz rejected
+       
         const onPending = () => {
             load();
         };

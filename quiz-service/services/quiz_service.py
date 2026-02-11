@@ -39,11 +39,11 @@ def create_quiz(author_id: int, payload: dict):
         created_at=datetime.utcnow(),
     )
     db.session.add(q)
-    db.session.flush()  # ovde dobijes q.id (uuid)
+    db.session.flush() 
 
     for it in payload["questions"]:
         qq = Question(
-            quiz_id=q.id,  #  sad postoji
+            quiz_id=q.id,  
             text=it["text"],
             options_json=json.dumps(it["options"]),
             correct_indexes_json=json.dumps(it.get("correctIndexes") or it.get("correct_indexes") or []),
@@ -63,13 +63,13 @@ def list_approved_quizzes():
 
 
 def get_quiz_safe_for_play(quiz_id: str):
-    # UKLONJEN status="APPROVED" kako bi Admin mogao da učita PENDING kvizove za pregled
+    
     q = Quiz.query.filter_by(id=quiz_id).first()
     
     if not q:
         raise AppError("Kviz nije pronađen.", 404)
 
-    # Vraćamo punu strukturu uključujući correctIndexes jer admin ovo koristi za PREVIEW
+    
     return {
         "id": q.id,
         "title": q.title,
@@ -154,7 +154,7 @@ def delete_quiz(actor_user_id: int, actor_role: str, quiz_id: str):
     if actor_role == "MODERATOR" and int(q.author_id) != int(actor_user_id):
         raise AppError("Forbidden (not your quiz).", 403)
 
-    # obriši pitanja + attempts (ako želiš strogo)
+    # obriši pitanja + attempts 
     Question.query.filter_by(quiz_id=q.id).delete()
     Attempt.query.filter_by(quiz_id=q.id).delete()
 
@@ -167,7 +167,7 @@ def delete_quiz(actor_user_id: int, actor_role: str, quiz_id: str):
 
 def invalidate_leaderboard(quiz_id: str):
     try:
-        # Brišemo ključ koji Server koristi za keširanje rang liste
+        
         redis_client.delete(f"leaderboard:{quiz_id}")
         print(f"--- REDIS (Quiz-Service): Invalidiran Leaderboard za kviz {quiz_id} ---")
     except Exception as e:

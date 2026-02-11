@@ -8,10 +8,10 @@ from models.quiz_model import Quiz
 from models.question_model import Question
 from models.attempt_model import Attempt
 from middlewares.error_handler import AppError
-from services.server_callback_service import notify_server_result  #  import
+from services.server_callback_service import notify_server_result  
 from services.quiz_service import invalidate_leaderboard
 
-GRADING_SLEEP = 5  # možeš i iz .env ako hoćeš
+GRADING_SLEEP = 5 
 
 
 def start_attempt(user_id: int, quiz_id: str):
@@ -32,7 +32,7 @@ def start_attempt(user_id: int, quiz_id: str):
 
 
 def grade_attempt(attempt: Attempt, answers: list):
-    # answers: [{questionIndex, chosen:[idx]}]
+   
     questions = Question.query.filter_by(quiz_id=attempt.quiz_id).all()
 
     def norm_int_list(v):
@@ -64,7 +64,7 @@ def grade_attempt(attempt: Attempt, answers: list):
         except:
             correct = []
 
-        # tačno ako je skup isti (više tačnih podržano)
+        
         if set(chosen) == set(correct):
             score += int(q.points or 0)
 
@@ -72,7 +72,7 @@ def grade_attempt(attempt: Attempt, answers: list):
 
 
 def _grade_in_background(attempt_id: str, bearer: str):
-    # Lazy import da izbegne circular import
+   
     from app import create_app
 
     app = create_app()

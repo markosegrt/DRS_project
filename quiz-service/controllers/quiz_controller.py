@@ -33,7 +33,7 @@ def update(quiz_id: str):
 def delete(quiz_id: str):
     return delete_quiz(actor_user_id=g.user_id, actor_role=g.role, quiz_id=quiz_id)
 
-# ADMIN (ako koristiš ove helper-e)
+
 def pending():
     return {"items": list_pending_quizzes()}
 

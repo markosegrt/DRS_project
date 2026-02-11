@@ -27,7 +27,7 @@ def my_quizzes():
 def get_quiz(quiz_id):
     return quiz_controller.get_for_play(quiz_id)
 
-# UPDATE (full replace)
+# UPDATE 
 @quiz_bp.put("/quizzes/<quiz_id>")
 @require_auth
 @require_roles("MODERATOR", "ADMIN")

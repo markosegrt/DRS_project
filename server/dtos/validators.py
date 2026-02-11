@@ -28,7 +28,7 @@ class ValidationError(ValueError):
 
 
 def _add_err(errors: Dict[str, str], field: str, msg: str) -> None:
-    if field not in errors:  # čuvamo prvu grešku po polju
+    if field not in errors:  
         errors[field] = msg
 
 

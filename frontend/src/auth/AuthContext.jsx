@@ -6,7 +6,7 @@ import { connectSocket, disconnectSocket } from "../realtime/socket";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);      // {id,email,role,...}
+  const [user, setUser] = useState(null);      
   const [loading, setLoading] = useState(true);
 
   const token = localStorage.getItem("access_token");
@@ -24,7 +24,7 @@ export function AuthProvider({ children }) {
     const res = await http.post("/auth/login", { email, password });
     const accessToken = res.data.access_token;
     localStorage.setItem("access_token", accessToken);
-    // odmah povuci profil
+    
     await fetchMe();
     connectSocket();
   }
@@ -50,7 +50,7 @@ export function AuthProvider({ children }) {
       }
       setLoading(false);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, []);
 
   useEffect(() => {

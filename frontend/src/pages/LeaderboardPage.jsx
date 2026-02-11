@@ -8,7 +8,7 @@ function fmtSeconds(sec) {
   const mm = Math.floor(s / 60);
   const ss = s % 60;
 
-  // Ako ima minuta: mm:ss, ako nema: 12s
+ 
   return mm > 0 ? `${mm}:${String(ss).padStart(2, "0")}` : `${ss}s`;
 }
 
@@ -26,12 +26,12 @@ export default function LeaderboardPage() {
       setErr("");
       setLoading(true);
 
-      // 1) leaderboard (glavno)
+      
       const lbRes = await http.get(`/quizzes/${id}/leaderboard`);
       const data = lbRes.data || {};
       setItems(Array.isArray(data.items) ? data.items : []);
 
-      // 2) naziv kviza: prvo iz leaderboard response-a, a ako nema - fallback /quizzes/:id
+      // 2) naziv kviza
       const titleFromLb = data.quizTitle || "";
       if (titleFromLb) {
         setQuizTitle(titleFromLb);
@@ -53,7 +53,7 @@ export default function LeaderboardPage() {
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    
   }, [id]);
 
   const rows = useMemo(() => {
@@ -141,7 +141,7 @@ export default function LeaderboardPage() {
                     <td style={styles.td}>{r.displayName}</td>
                     <td style={styles.td}>{r.email}</td>
 
-                    {/* ✅ vrijeme bez zagrade */}
+                   
                     <td style={styles.td}>{fmtSeconds(r.timeSpent)}</td>
 
                     <td style={styles.td}>

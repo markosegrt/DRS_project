@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { http } from "../api/http";
 
-/** podrži i slučaj kad backend vrati options kao stringove */
+
 function normAnswer(a, fallbackCorrect = false) {
   if (typeof a === "string") {
     return { text: a, correct: Boolean(fallbackCorrect) };
@@ -34,7 +34,7 @@ function normQuestion(q) {
   const correctIndexes =
     Array.isArray(q?.correctIndexes) ? q.correctIndexes : q?.correct_indexes;
 
-  // IZMENA: Uklonjen while (answers.length < 4) koji je forsirao prazna polja
+  
   let answers = answersArr.map((a, idx) => {
     const isCorrect =
       (Number.isFinite(correctIndex) && idx === correctIndex) ||
@@ -147,7 +147,7 @@ export default function EditQuizPage() {
     });
   };
 
-  // LOGIKA ZA DODAVANJE ODGOVORA (sigurnija verzija)
+  
     const addAnswer = (qi) => {
       setQuestions((prev) => {
         return prev.map((q, index) => {
@@ -160,12 +160,12 @@ export default function EditQuizPage() {
       });
     };
 
-    // LOGIKA ZA BRISANJE ODGOVORA (fiksiran problem sa brisanjem svega ispod)
+    
     const removeAnswer = (qi, ai) => {
       setQuestions((prev) => {
         return prev.map((q, qIndex) => {
           if (qIndex !== qi) return q;
-          // Filtriramo odgovore tako da izbacimo samo onaj sa indexom ai
+          
           const newAnswers = q.answers.filter((_, aIndex) => aIndex !== ai);
           return {
             ...q,
@@ -323,7 +323,7 @@ export default function EditQuizPage() {
                     onChange={(e) => updateAnswerText(qi, ai, e.target.value)}
                     required
                   />
-                  {/* DUGME ZA BRISANJE ODGOVORA */}
+                  
                   <button 
                     type="button" 
                     onClick={() => removeAnswer(qi, ai)}
@@ -333,7 +333,7 @@ export default function EditQuizPage() {
                   </button>
                 </div>
               ))}
-              {/* DUGME ZA DODAVANJE ODGOVORA */}
+              
               <button 
                 type="button" 
                 className="btnGhost" 

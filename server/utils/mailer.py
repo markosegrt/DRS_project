@@ -61,7 +61,7 @@ class Mailer:
                 raise ValueError("Attachment data must be bytes.")
             msg.add_attachment(bytes(data), maintype=maintype, subtype=subtype, filename=filename)
 
-        # DEV: print to console
+       
         if self.mode == "console":
             print("\n--- MAIL (console) ---")
             print("FROM:", self.mail_from)

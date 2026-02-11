@@ -56,7 +56,7 @@ export default function QuizzesPage() {
 
   useEffect(() => {
     fetchQuizzes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    
   }, [refreshKey]);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function QuizzesPage() {
       const id = getId(quiz);
       if (!id) return;
 
-      // Ako event nosi status, ubacujemo samo APPROVED u ovu listu
+      
       const st = quiz?.status || quiz?.state;
       if (st && st !== "APPROVED") return;
 
@@ -87,7 +87,7 @@ export default function QuizzesPage() {
     //kad admin approve uradi
     s.on("quiz_approved", upsert);
 
-    //ako se nešto odbije ili vrati na pending, ukloni iz approved liste (da ne ostane “staro”)
+    //ako se nešto odbije ili vrati na pending, ukloni iz approved liste 
     s.on("quiz_rejected", remove);
     s.on("quiz_pending", remove);
 

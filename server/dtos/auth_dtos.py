@@ -76,7 +76,7 @@ class LoginDTO:
         password = require_str("password", data.get("password"), errors, min_len=1, max_len=200, strip=False)
 
         validate_email("email", email, errors)
-        validate_password("password", password, errors, min_len=1)  # login ne mora forsirati 8, ali možeš
+        validate_password("password", password, errors, min_len=1)  
 
         raise_if_errors(errors)
 

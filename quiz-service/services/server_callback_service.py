@@ -11,5 +11,5 @@ def notify_server_result(bearer: str, payload: dict):
             timeout=10
         )
     except Exception:
-        # ne ruši proces obrade zbog maila
+        
         pass

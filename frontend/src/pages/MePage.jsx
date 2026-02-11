@@ -35,7 +35,7 @@ export default function MePage() {
   const [noticeTimer, setNoticeTimer] = useState(null);
   const [imgOk, setImgOk] = useState(true);
 
-  // Upload UI state
+  
   const fileRef = useRef(null);
   const [pickedName, setPickedName] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -97,7 +97,7 @@ export default function MePage() {
       setImgOk(true);
       showNotice("success", "Profile image updated.");
 
-      // reset input (da može ponovo isti fajl)
+     
       setPickedName("");
       if (fileRef.current) fileRef.current.value = "";
     } catch (e) {
@@ -131,7 +131,7 @@ export default function MePage() {
     return `${import.meta.env.VITE_API_BASE_URL}/users/${user.id}/avatar`;
   }, [user, imgOk]);
 
-  // Mini inline styles samo za ovaj upload deo (da ne diraš globalni CSS)
+  
   const uploadCard = {
     padding: 14,
     borderRadius: 16,
@@ -259,11 +259,11 @@ export default function MePage() {
                       if (!f) return;
                       setPickedName(f.name);
 
-                      // optional: basic size limit (2MB)
+                      
                       const max = 2 * 1024 * 1024;
                       if (f.size > max) {
                         showNotice("error", "Image is too large. Max 2MB.");
-                        // reset
+                        
                         if (fileRef.current) fileRef.current.value = "";
                         setPickedName("");
                         return;

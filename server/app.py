@@ -63,7 +63,7 @@ def create_app():
 
     socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
-    # DODATO: eksplicitni WS namespace "/ws" (da front dobija real-time evente stabilno)
+    
     @socketio.on("connect")
     def ws_connect():
         print("[WS] connected:", request.sid)
@@ -128,7 +128,7 @@ def create_app():
     except Exception as e:
         print("Redis NOT available:", e)
 
-    app.socketio = socketio  # type: ignore[attr-defined]
+    app.socketio = socketio 
     return app
 
 

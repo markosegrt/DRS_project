@@ -19,7 +19,7 @@ export default function AdminQuizConfirmModal({ quiz, onConfirm, onClose, loadin
         maxWidth: 800, 
         maxHeight: "85vh", 
         overflowY: "auto",
-        background: "white", // Modal mora biti čvrst da se vidi tekst
+        background: "white",
         borderRadius: 24
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>

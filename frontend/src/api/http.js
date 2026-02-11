@@ -18,4 +18,4 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
-// ako backend vrati 403/401 možeš kasnije dodati auto-logout
+
